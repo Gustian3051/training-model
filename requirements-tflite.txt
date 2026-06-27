@@ -1,0 +1,10 @@
+# Dependency khusus konversi PyTorch/ONNX ke TensorFlow Lite.
+# Install setelah torch/torchvision CUDA sudah aktif.
+# Jalankan:
+#   python -m pip install -r requirements-tflite.txt
+#
+# Catatan penting:
+# - onnx_graphsurgeon memakai index NVIDIA, karena itu extra-index-url disertakan di bawah.
+# - Untuk Python 3.10/3.11, onnx2tf 1.26.x - 1.28.x lebih aman daripada onnx2tf 2.x
+#   karena rilis terbaru onnx2tf membutuhkan Python lebih baru.
+

@@ -1,0 +1,29 @@
+# Untuk NVIDIA GPU/CUDA, install torch + torchvision sesuai README_GPU_NVIDIA.md terlebih dahulu.
+# Setelah itu jalankan: pip install -r requirements.txt
+# Jika torch CUDA sudah terpasang, baris torch/torchvision di bawah biasanya dianggap sudah satisfied.
+--index-url https://download.pytorch.org/whl/cu118
+--extra-index-url https://pypi.ngc.nvidia.com
+
+torch
+torchvision
+torchaudio
+numpy
+pandas
+matplotlib
+scikit-learn
+pillow
+opencv-python
+tqdm
+onnx
+onnx>=1.12.0,<2.0.0
+onnxruntime
+onnxslim>=0.1.82
+onnx2tf>=1.26.3,<1.29.0
+onnx_graphsurgeon>=0.3.26
+sng4onnx>=1.0.1
+ai-edge-litert>=1.2.0
+protobuf>=5
+tensorflow==2.19.0
+tf-keras==2.19.0
+
+

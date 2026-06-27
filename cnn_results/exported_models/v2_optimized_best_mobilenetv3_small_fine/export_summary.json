@@ -1,0 +1,70 @@
+{
+  "checkpoint": "D:\\project\\cnn_training\\cnn_results\\v2_optimized\\v2_optimized_best_mobilenetv3_small_fine.pth",
+  "model_name": "mobilenetv3_small",
+  "class_names": [
+    "penggerek_batang",
+    "walang_sangit",
+    "wereng_batang_cokelat",
+    "tidak_ada_hama"
+  ],
+  "preprocessing": {
+    "resize": [
+      224,
+      224
+    ],
+    "rescale": "pixel / 255.0",
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "note": "Flutter FP32/FP16 preprocessing harus sama dengan konfigurasi ini."
+  },
+  "exports": [
+    {
+      "file": "D:\\project\\cnn_training\\cnn_results\\exported_models\\v2_optimized_best_mobilenetv3_small_fine\\v2_optimized_best_mobilenetv3_small_fine_fp32.tflite",
+      "size_mb": 4.1179962158203125,
+      "latency_ms_single_sample": 2.2256000083871186,
+      "output_shape": [
+        1,
+        4
+      ],
+      "input_dtype": "<class 'numpy.float32'>"
+    },
+    {
+      "file": "D:\\project\\cnn_training\\cnn_results\\exported_models\\v2_optimized_best_mobilenetv3_small_fine\\v2_optimized_best_mobilenetv3_small_fine_fp16.tflite",
+      "size_mb": 2.095020294189453,
+      "latency_ms_single_sample": 2.3381000064546242,
+      "output_shape": [
+        1,
+        4
+      ],
+      "input_dtype": "<class 'numpy.float32'>"
+    },
+    {
+      "file": "D:\\project\\cnn_training\\cnn_results\\exported_models\\v2_optimized_best_mobilenetv3_small_fine\\v2_optimized_best_mobilenetv3_small_fine_dynamic_range.tflite",
+      "size_mb": 1.1949691772460938,
+      "latency_ms_single_sample": 19.529600001988,
+      "output_shape": [
+        1,
+        4
+      ],
+      "input_dtype": "<class 'numpy.float32'>"
+    },
+    {
+      "file": "D:\\project\\cnn_training\\cnn_results\\exported_models\\v2_optimized_best_mobilenetv3_small_fine\\v2_optimized_best_mobilenetv3_small_fine_full_int8.tflite",
+      "size_mb": 1.300750732421875,
+      "latency_ms_single_sample": 9.708500001579523,
+      "output_shape": [
+        1,
+        4
+      ],
+      "input_dtype": "<class 'numpy.int8'>"
+    }
+  ]
+}

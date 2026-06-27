@@ -1,0 +1,4 @@
+history_path,model_name,status,epochs
+D:\project\cnn_training\cnn_results\v2_optimized\v2_optimized_history_mobilenetv3_small.json,mobilenetv3_small,ok,49
+D:\project\cnn_training\cnn_results\v2_optimized\v2_optimized_history_efficientnet_b0.json,efficientnet_b0,ok,29
+D:\project\cnn_training\cnn_results\v2_optimized\v2_optimized_history_shufflenetv2_x1_0.json,shufflenetv2_x1_0,ok,47
