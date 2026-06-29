@@ -65,15 +65,18 @@ from src.common import (
 # =========================================================
 # Default script ini memilih checkpoint terbaik (.pth) per arsitektur, terutama
 # file yang tercatat pada training_summary.csv kolom best_checkpoint.
-# Output utama:
-# - classification_report CSV
-# - confusion matrix count + row-normalized berwarna biru
-# - overall_evaluation_results_best.csv
-# - overall_evaluation_results_best_3class_only.csv
-# - selected_checkpoints.csv
-# Catatan: evaluator menghasilkan 2 scope per model:
-#   1) full_4class_internal untuk audit lengkap,
-#   2) main_3_pest_classes untuk laporan utama hama.
+#
+# Output evaluator sengaja dibatasi hanya untuk 3 kelas hama utama:
+# - penggerek_batang
+# - walang_sangit
+# - wereng_batang_cokelat
+#
+# Catatan penting:
+# Checkpoint lama masih boleh berasal dari proses training 4 kelas. Pada tahap
+# evaluasi, data true class `tidak_ada_hama` diabaikan dan probabilitas/prediksi
+# model hanya diambil dari 3 kelas hama utama. Dengan demikian file CSV, confusion
+# matrix, ROC-AUC, AUC, dan raw prediction yang dihasilkan tidak lagi menampilkan
+# class `tidak_ada_hama`.
 # =========================================================
 
 
@@ -436,8 +439,6 @@ def _resolve_existing_path(raw_path, base_dir: Path | None = None) -> Path | Non
         rel = base_dir / p
         if rel.is_file():
             return rel
-    # Jika CSV dibuat di Windows tetapi evaluasi sedang dijalankan dari folder project,
-    # coba cocokkan dari nama file saja.
     candidates = list(OUTPUT_ROOT.glob(f"**/{p.name}"))
     return candidates[0] if candidates else None
 
@@ -575,7 +576,6 @@ def save_training_history_outputs(training_summary: Path, output_dir: Path) -> p
         summary_rows.append(row)
     pd.DataFrame(summary_rows).to_csv(hist_out / "training_history_summary.csv", index=False)
 
-    # Grafik perbandingan val_f1 antar model jika tersedia.
     if "val_f1" in combined.columns:
         fig, ax = plt.subplots(figsize=(9.8, 5.8))
         for model_name, grp in combined.groupby("model_name"):
@@ -651,11 +651,6 @@ def safe_binary_auc(y_true_binary, y_score):
 
 
 def compute_auc_table(y_true, y_prob, labels, class_names):
-    """Hitung AUC one-vs-rest per class + macro/micro/weighted.
-
-    AUC dan ROC-AUC pada konteks ini adalah metrik yang sama: area di bawah kurva ROC.
-    File CSV tetap memuat keduanya agar mudah dipakai di laporan skripsi.
-    """
     y_true = np.asarray(y_true)
     y_prob = np.asarray(y_prob)
     labels = list(labels)
@@ -698,13 +693,6 @@ def _slug(text: str) -> str:
 
 
 def _macro_specificity_from_labels(y_true, y_pred, labels) -> float:
-    """Macro specificity one-vs-rest untuk label yang dilaporkan.
-
-    Berbeda dari confusion_matrix(..., labels=labels), fungsi ini tetap menghitung
-    prediksi ke class di luar label laporan sebagai kesalahan/FN. Ini penting pada
-    evaluasi 3 class hama, karena model tetap memiliki output class ke-4
-    `tidak_ada_hama`.
-    """
     y_true = np.asarray(y_true)
     y_pred = np.asarray(y_pred)
     total = len(y_true)
@@ -725,14 +713,6 @@ def _macro_specificity_from_labels(y_true, y_pred, labels) -> float:
 
 
 def _macro_recall_from_labels(y_true, y_pred, labels) -> float:
-    """Balanced accuracy manual untuk subset label tanpa warning sklearn.
-
-    sklearn.balanced_accuracy_score memberi warning ketika y_pred berisi class
-    yang tidak ada pada y_true. Pada evaluasi 3 class hama, hal itu normal karena
-    model 4 class dapat memprediksi `tidak_ada_hama`. Fungsi ini menghitung rata-
-    rata recall per true class dan tetap menghitung prediksi keluar subset sebagai
-    kesalahan.
-    """
     y_true = np.asarray(y_true)
     y_pred = np.asarray(y_pred)
     recalls = []
@@ -752,6 +732,35 @@ def _outside_prediction_count(y_pred, allowed_labels) -> int:
     return int((~np.isin(y_pred, allowed)).sum())
 
 
+def _normalize_probability_rows(prob: np.ndarray) -> np.ndarray:
+    """Normalisasi probabilitas per baris agar subset 3 class berjumlah 1."""
+    prob = np.asarray(prob, dtype=np.float64)
+    row_sum = prob.sum(axis=1, keepdims=True)
+    return np.divide(prob, row_sum, out=np.zeros_like(prob, dtype=np.float64), where=row_sum != 0)
+
+
+def _build_3class_evaluation_arrays(y_true, y_prob, class_names: Sequence[str]):
+    report_class_names = [c for c in REPORT_CLASS_NAMES if c in class_names]
+    if len(report_class_names) != 3:
+        raise ValueError(
+            "REPORT_CLASS_NAMES harus berisi tepat 3 class hama yang ada pada checkpoint/dataset. "
+            f"Ditemukan: {report_class_names}. Class checkpoint: {list(class_names)}"
+        )
+
+    report_ids_original = [class_names.index(c) for c in report_class_names]
+    pest_mask = np.isin(y_true, report_ids_original)
+    y_true_pest_original = np.asarray(y_true)[pest_mask]
+    y_prob_pest_original = np.asarray(y_prob)[pest_mask][:, report_ids_original]
+    y_prob_3 = _normalize_probability_rows(y_prob_pest_original)
+
+    original_to_report_id = {old_id: new_id for new_id, old_id in enumerate(report_ids_original)}
+    y_true_3 = np.array([original_to_report_id[int(old_id)] for old_id in y_true_pest_original], dtype=int)
+    y_pred_3 = y_prob_3.argmax(axis=1).astype(int) if y_prob_3.size else np.array([], dtype=int)
+    labels_3 = list(range(len(report_class_names)))
+
+    return report_class_names, labels_3, y_true_3, y_pred_3, y_prob_3, pest_mask
+
+
 def evaluate_one(checkpoint: Path, args, output_dir: Path):
     device = get_device()
     model, model_name, class_names, meta = load_model_from_checkpoint(checkpoint, args.model_name, CLASS_NAMES, device)
@@ -769,7 +778,7 @@ def evaluate_one(checkpoint: Path, args, output_dir: Path):
         pin_memory=torch.cuda.is_available(),
         persistent_workers=args.num_workers > 0,
     )
-    y_true, y_pred, y_prob, total_time, total_images = collect_predictions(model, loader, device)
+    y_true, _y_pred_original, y_prob, total_time, total_images_all = collect_predictions(model, loader, device)
 
     safe_name = _slug(checkpoint.stem)
     model_out = output_dir / safe_name
@@ -778,46 +787,33 @@ def evaluate_one(checkpoint: Path, args, output_dir: Path):
     info = checkpoint_info(checkpoint, model_name)
     save_json(info, model_out / "checkpoint_info.json")
 
-    # ---------------------- Full 4 class internal ----------------------
-    labels_full = list(range(len(class_names)))
-    cm_full = confusion_matrix(y_true, y_pred, labels=labels_full)
-    full_report = classification_report(
+    report_class_names, labels_3, y_true_3, y_pred_3, y_prob_3, pest_mask = _build_3class_evaluation_arrays(
         y_true,
-        y_pred,
-        labels=labels_full,
-        target_names=class_names,
-        output_dict=True,
-        zero_division=0,
+        y_prob,
+        class_names,
     )
-    pd.DataFrame(full_report).transpose().to_csv(model_out / "classification_report_full_4class.csv")
-    save_confusion_matrix_outputs(
-        cm_full,
-        row_labels=class_names,
-        col_labels=class_names,
-        title_prefix=f"Full 4-Class Confusion Matrix - {safe_name}",
-        base_path=model_out / "confusion_matrix_full_4class",
-    )
-
-    # ---------------------- Main 3 pest class report ----------------------
-    report_class_names = [c for c in REPORT_CLASS_NAMES if c in class_names]
-    report_ids = [class_names.index(c) for c in report_class_names]
-    pest_mask = np.isin(y_true, report_ids)
-    y_true_pest = y_true[pest_mask]
-    y_pred_pest = y_pred[pest_mask]
+    total_images_3 = int(len(y_true_3))
 
     report_3 = classification_report(
-        y_true_pest,
-        y_pred_pest,
-        labels=report_ids,
+        y_true_3,
+        y_pred_3,
+        labels=labels_3,
         target_names=report_class_names,
         output_dict=True,
         zero_division=0,
     )
+    pd.DataFrame(report_3).transpose().to_csv(model_out / "classification_report_3class.csv")
     pd.DataFrame(report_3).transpose().to_csv(model_out / "classification_report_main_3class.csv")
 
-    # 3x3: hanya tiga class hama. Catatan: prediksi ke tidak_ada_hama tidak tampak di matrix ini,
-    # sehingga matrix + other di bawah tetap disediakan untuk audit error.
-    cm_3 = confusion_matrix(y_true_pest, y_pred_pest, labels=report_ids)
+    cm_3 = confusion_matrix(y_true_3, y_pred_3, labels=labels_3)
+    save_confusion_matrix_outputs(
+        cm_3,
+        row_labels=report_class_names,
+        col_labels=report_class_names,
+        title_prefix=f"3-Class Pest Confusion Matrix - {safe_name}",
+        base_path=model_out / "confusion_matrix_3class",
+    )
+    
     save_confusion_matrix_outputs(
         cm_3,
         row_labels=report_class_names,
@@ -826,51 +822,30 @@ def evaluate_one(checkpoint: Path, args, output_dir: Path):
         base_path=model_out / "confusion_matrix_main_3class",
     )
 
-    # Matrix tambahan: baris tetap true class hama, kolom menampung prediksi tidak_ada_hama/other.
-    pred_labels_for_table = report_class_names + ["tidak_ada_hama_or_other"]
-    pred_mapped = []
-    for pred in y_pred_pest:
-        pred_name = class_names[int(pred)]
-        pred_mapped.append(pred_name if pred_name in report_class_names else "tidak_ada_hama_or_other")
-    true_names = [class_names[int(t)] for t in y_true_pest]
-    ctab = pd.crosstab(pd.Series(true_names, name="true_class"), pd.Series(pred_mapped, name="predicted_class"))
-    ctab = ctab.reindex(index=report_class_names, columns=pred_labels_for_table, fill_value=0)
-    save_confusion_matrix_outputs(
-        ctab.values,
-        row_labels=report_class_names,
-        col_labels=pred_labels_for_table,
-        title_prefix=f"3-Class Pest Matrix + Other Prediction - {safe_name}",
-        base_path=model_out / "confusion_matrix_3class_with_other_prediction",
-    )
-
-    # ---------------------- ROC / AUC ----------------------
-    # AUC dan ROC-AUC pada evaluasi ini adalah metrik yang sama: Area Under ROC Curve.
-    auc_full_df = compute_auc_table(y_true, y_prob, labels_full, class_names)
-    auc_full_df.to_csv(model_out / "roc_auc_full_4class.csv", index=False)
-    if not getattr(args, "skip_roc_plots", False):
-        plot_roc_curve_blue(
-            y_true,
-            y_prob,
-            labels_full,
-            class_names,
-            f"ROC Curve / AUC Full 4-Class - {safe_name}",
-            model_out / "roc_curve_full_4class.png",
-        )
-
-    y_prob_pest = y_prob[pest_mask]
-    auc_3_df = compute_auc_table(y_true_pest, y_prob_pest, report_ids, class_names)
+    # ---------------------- ROC / AUC: 3 kelas hama saja ----------------------
+    auc_3_df = compute_auc_table(y_true_3, y_prob_3, labels_3, report_class_names)
+    auc_3_df.to_csv(model_out / "roc_auc_3class.csv", index=False)
     auc_3_df.to_csv(model_out / "roc_auc_main_3class.csv", index=False)
     if not getattr(args, "skip_roc_plots", False):
         plot_roc_curve_blue(
-            y_true_pest,
-            y_prob_pest,
-            report_ids,
-            class_names,
-            f"ROC Curve / AUC Main 3 Pest Classes - {safe_name}",
+            y_true_3,
+            y_prob_3,
+            labels_3,
+            report_class_names,
+            f"ROC Curve / AUC 3 Pest Classes - {safe_name}",
+            model_out / "roc_curve_3class.png",
+        )
+        # Nama lama tetap dibuat sebagai alias agar file laporan lama tidak perlu banyak diubah.
+        plot_roc_curve_blue(
+            y_true_3,
+            y_prob_3,
+            labels_3,
+            report_class_names,
+            f"ROC Curve / AUC 3 Pest Classes - {safe_name}",
             model_out / "roc_curve_main_3class.png",
         )
 
-    # ---------------------- Metrics ----------------------
+    # ---------------------- Metrics: hanya 3 class ----------------------
     common_meta = {
         "Model": safe_name,
         "Checkpoint Path": str(checkpoint),
@@ -879,75 +854,52 @@ def evaluate_one(checkpoint: Path, args, output_dir: Path):
         "Version": meta.get("version", info.get("version", "unknown")),
         "Architecture": model_name,
         "Best Val F1": meta.get("best_val_f1", info.get("best_val_f1", float("nan"))),
-        "Test Images": int(total_images),
-        "Latency per Image (ms)": (total_time / max(1, total_images)) * 1000,
-        "Throughput FPS": total_images / max(total_time, 1e-9),
+        "Test Images": total_images_3,
+        "Total Test Images Before 3-Class Filter": int(total_images_all),
+        "Ignored Non-Pest Test Images": int(total_images_all - total_images_3),
+        "Latency per Image (ms)": (total_time / max(1, total_images_all)) * 1000,
+        "Throughput FPS": total_images_all / max(total_time, 1e-9),
         "Model Size (MB)": checkpoint.stat().st_size / (1024 * 1024),
     }
-
-    metrics_full = {
-        **common_meta,
-        "Report Scope": "full_4class_internal",
-        "Accuracy": accuracy_score(y_true, y_pred),
-        "Precision Macro": precision_score(y_true, y_pred, labels=labels_full, average="macro", zero_division=0),
-        "Recall Macro": recall_score(y_true, y_pred, labels=labels_full, average="macro", zero_division=0),
-        "F1 Macro": f1_score(y_true, y_pred, labels=labels_full, average="macro", zero_division=0),
-        "Balanced Accuracy": balanced_accuracy_score(y_true, y_pred),
-        "Specificity Macro": compute_specificity(cm_full),
-        "Cohen Kappa": cohen_kappa_score(y_true, y_pred),
-        "MCC": matthews_corrcoef(y_true, y_pred),
-        "Log Loss": safe_log_loss(y_true, y_prob, labels_full),
-        "ROC-AUC Macro": safe_roc_auc(y_true, y_prob, labels_full, average="macro"),
-        "ROC-AUC Micro": safe_roc_auc(y_true, y_prob, labels_full, average="micro"),
-        "ROC-AUC Weighted": safe_roc_auc(y_true, y_prob, labels_full, average="weighted"),
-        "AUC Macro": safe_roc_auc(y_true, y_prob, labels_full, average="macro"),
-        "AUC Micro": safe_roc_auc(y_true, y_prob, labels_full, average="micro"),
-        "AUC Weighted": safe_roc_auc(y_true, y_prob, labels_full, average="weighted"),
-        "Top-3 Accuracy": safe_top_k(y_true, y_prob, labels_full, k=min(3, len(class_names))),
-    }
-
-    outside_pred_count = _outside_prediction_count(y_pred_pest, report_ids)
-    outside_pred_percent = (outside_pred_count / max(1, len(y_pred_pest))) * 100.0
 
     metrics_3 = {
         **common_meta,
         "Report Scope": "main_3_pest_classes",
-        "Accuracy": accuracy_score(y_true_pest, y_pred_pest) if len(y_true_pest) else float("nan"),
-        "Precision Macro": precision_score(y_true_pest, y_pred_pest, labels=report_ids, average="macro", zero_division=0),
-        "Recall Macro": recall_score(y_true_pest, y_pred_pest, labels=report_ids, average="macro", zero_division=0),
-        "F1 Macro": f1_score(y_true_pest, y_pred_pest, labels=report_ids, average="macro", zero_division=0),
-        "Balanced Accuracy": _macro_recall_from_labels(y_true_pest, y_pred_pest, report_ids),
-        "Specificity Macro": _macro_specificity_from_labels(y_true_pest, y_pred_pest, report_ids),
-        "Cohen Kappa": cohen_kappa_score(y_true_pest, y_pred_pest),
-        "MCC": matthews_corrcoef(y_true_pest, y_pred_pest),
-        "Predicted Outside 3-Class Count": outside_pred_count,
-        "Predicted Outside 3-Class (%)": outside_pred_percent,
-        "Log Loss": float("nan"),
-        "ROC-AUC Macro": safe_roc_auc(y_true_pest, y_prob_pest, report_ids, average="macro"),
-        "ROC-AUC Micro": safe_roc_auc(y_true_pest, y_prob_pest, report_ids, average="micro"),
-        "ROC-AUC Weighted": safe_roc_auc(y_true_pest, y_prob_pest, report_ids, average="weighted"),
-        "AUC Macro": safe_roc_auc(y_true_pest, y_prob_pest, report_ids, average="macro"),
-        "AUC Micro": safe_roc_auc(y_true_pest, y_prob_pest, report_ids, average="micro"),
-        "AUC Weighted": safe_roc_auc(y_true_pest, y_prob_pest, report_ids, average="weighted"),
-        "Top-3 Accuracy": float("nan"),
+        "Classes Evaluated": "|".join(report_class_names),
+        "Accuracy": accuracy_score(y_true_3, y_pred_3) if total_images_3 else float("nan"),
+        "Precision Macro": precision_score(y_true_3, y_pred_3, labels=labels_3, average="macro", zero_division=0),
+        "Recall Macro": recall_score(y_true_3, y_pred_3, labels=labels_3, average="macro", zero_division=0),
+        "F1 Macro": f1_score(y_true_3, y_pred_3, labels=labels_3, average="macro", zero_division=0),
+        "Balanced Accuracy": _macro_recall_from_labels(y_true_3, y_pred_3, labels_3),
+        "Specificity Macro": _macro_specificity_from_labels(y_true_3, y_pred_3, labels_3),
+        "Cohen Kappa": cohen_kappa_score(y_true_3, y_pred_3),
+        "MCC": matthews_corrcoef(y_true_3, y_pred_3),
+        "Log Loss": safe_log_loss(y_true_3, y_prob_3, labels_3),
+        "ROC-AUC Macro": safe_roc_auc(y_true_3, y_prob_3, labels_3, average="macro"),
+        "ROC-AUC Micro": safe_roc_auc(y_true_3, y_prob_3, labels_3, average="micro"),
+        "ROC-AUC Weighted": safe_roc_auc(y_true_3, y_prob_3, labels_3, average="weighted"),
+        "AUC Macro": safe_roc_auc(y_true_3, y_prob_3, labels_3, average="macro"),
+        "AUC Micro": safe_roc_auc(y_true_3, y_prob_3, labels_3, average="micro"),
+        "AUC Weighted": safe_roc_auc(y_true_3, y_prob_3, labels_3, average="weighted"),
+        "Top-3 Accuracy": safe_top_k(y_true_3, y_prob_3, labels_3, k=min(3, len(labels_3))),
     }
 
-    # Simpan prediksi mentah agar bisa diaudit.
-    confidence = y_prob.max(axis=1) if y_prob.size else []
+    # Simpan prediksi mentah versi laporan. File ini hanya memuat tiga class hama.
+    confidence = y_prob_3.max(axis=1) if y_prob_3.size else []
     pred_df = pd.DataFrame({
-        "y_true_id": y_true,
-        "y_true_name": [class_names[int(i)] for i in y_true],
-        "y_pred_id": y_pred,
-        "y_pred_name": [class_names[int(i)] for i in y_pred],
+        "y_true_id": y_true_3,
+        "y_true_name": [report_class_names[int(i)] for i in y_true_3],
+        "y_pred_id": y_pred_3,
+        "y_pred_name": [report_class_names[int(i)] for i in y_pred_3],
         "confidence": confidence,
-        "is_correct": y_true == y_pred,
+        "is_correct": y_true_3 == y_pred_3,
     })
-    for idx, cls in enumerate(class_names):
-        pred_df[f"prob_{cls}"] = y_prob[:, idx]
+    for idx, cls in enumerate(report_class_names):
+        pred_df[f"prob_{cls}"] = y_prob_3[:, idx]
     pred_df.to_csv(model_out / "raw_predictions.csv", index=False)
+    pred_df.to_csv(model_out / "raw_predictions_3class.csv", index=False)
 
-    return metrics_full, metrics_3, info
-
+    return metrics_3, info
 
 def main():
     args = parse_args()
@@ -987,20 +939,18 @@ def main():
     all_metrics = []
     for ckpt in checkpoints:
         print("Evaluating:", ckpt)
-        metrics_full, metrics_3, _ = evaluate_one(ckpt, args, output_dir)
-        all_metrics.append(metrics_full)
+        metrics_3, _ = evaluate_one(ckpt, args, output_dir)
         all_metrics.append(metrics_3)
 
     df = pd.DataFrame(all_metrics)
     suffix = "best" if selection_label == "best" else "manual" if selection_label == "manual" else "all"
+    # Semua file ringkasan hanya berisi evaluasi tiga kelas hama.
     df.to_csv(output_dir / "overall_evaluation_results.csv", index=False)
     df.to_csv(output_dir / f"overall_evaluation_results_{suffix}.csv", index=False)
-    df[df["Report Scope"] == "main_3_pest_classes"].to_csv(output_dir / "overall_evaluation_results_3class_only.csv", index=False)
-    df[df["Report Scope"] == "main_3_pest_classes"].to_csv(output_dir / f"overall_evaluation_results_{suffix}_3class_only.csv", index=False)
-    df[df["Report Scope"] == "full_4class_internal"].to_csv(output_dir / "overall_evaluation_results_4class_internal.csv", index=False)
-    df[df["Report Scope"] == "full_4class_internal"].to_csv(output_dir / f"overall_evaluation_results_{suffix}_4class_internal.csv", index=False)
+    df.to_csv(output_dir / "overall_evaluation_results_3class_only.csv", index=False)
+    df.to_csv(output_dir / f"overall_evaluation_results_{suffix}_3class_only.csv", index=False)
 
-    # Ringkasan console dibuat lebih jelas agar dua scope evaluasi tidak tampak seperti duplikat.
+    # Ringkasan console hanya menampilkan scope tiga kelas hama.
     console_cols = [
         c for c in [
             "Architecture",
@@ -1013,8 +963,6 @@ def main():
             "Latency per Image (ms)",
             "Throughput FPS",
             "Model Size (MB)",
-            "Predicted Outside 3-Class Count",
-            "Predicted Outside 3-Class (%)",
             "Checkpoint Path",
         ]
         if c in df.columns
