@@ -4,7 +4,7 @@ import argparse
 import json
 import re
 import time
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Dict, List, Sequence
 
 import sys
@@ -38,15 +38,20 @@ from torch.utils.data import DataLoader
 
 from configs.config import (
     CLASS_NAMES,
-    DATASET_DIR,
+    DATASET_DIR as CONFIG_DATASET_DIR,
     GPU_SAFE_BATCH_SIZE,
     GPU_SAFE_NUM_WORKERS,
     IMAGENET_MEAN,
     IMAGENET_STD,
     IMG_SIZE,
-    OUTPUT_ROOT,
+    OUTPUT_ROOT as CONFIG_OUTPUT_ROOT,
     REPORT_CLASS_NAMES,
 )
+
+# Paksa path mengikuti folder project aktif.
+# Ini menghindari config/cache lama yang masih menunjuk ke D:\project\cnn_training.
+DATASET_DIR = PROJECT_ROOT / "dataset"
+OUTPUT_ROOT = PROJECT_ROOT / "cnn_results"
 from src.common import (
     FixedClassImageFolder,
     build_model,
@@ -89,7 +94,17 @@ def parse_args():
         help="Path .pth manual. Jika diisi, hanya file ini yang dievaluasi.",
     )
     p.add_argument("--dataset-dir", default=str(DATASET_DIR))
-    p.add_argument("--output-dir", default=str(OUTPUT_ROOT / "evaluation"))
+    p.add_argument(
+        "--eval-version",
+        choices=["v1", "v2", "both"],
+        default="both",
+        help="v1=evaluasi cnn_results/v1_standard, v2=evaluasi cnn_results/v2_optimized, both=evaluasi keduanya.",
+    )
+    p.add_argument(
+        "--output-dir",
+        default=None,
+        help="Folder output. Jika kosong: v1 -> cnn_results/evaluation_v1_best, v2 -> cnn_results/evaluation_v2_best, both -> keduanya.",
+    )
     p.add_argument("--model-name", default="mobilenetv3_small", help="Fallback jika metadata checkpoint lama tidak punya model_name.")
     p.add_argument("--batch-size", type=int, default=GPU_SAFE_BATCH_SIZE)
     p.add_argument("--num-workers", type=int, default=GPU_SAFE_NUM_WORKERS)
@@ -102,8 +117,8 @@ def parse_args():
     )
     p.add_argument(
         "--training-summary",
-        default=str(OUTPUT_ROOT / "v2_optimized" / "training_summary.csv"),
-        help="CSV ringkasan training yang berisi kolom best_checkpoint dan history_path.",
+        default=None,
+        help="CSV ringkasan training yang berisi kolom best_checkpoint dan history_path. Jika kosong, otomatis mengikuti --eval-version.",
     )
     p.add_argument(
         "--skip-training-history-plots",
@@ -118,15 +133,82 @@ def parse_args():
     return p.parse_args()
 
 
-def _path_from_training_summary(raw_path: str, summary_path: Path) -> Path:
-    p = Path(str(raw_path).strip())
-    if p.is_file():
+
+
+def _resolve_user_path(path_value: str | Path, default_base: Path = PROJECT_ROOT) -> Path:
+    """Resolve path agar aman saat project bernama cnn-training, bukan cnn_training.
+
+    - Relative path selalu dianggap relatif terhadap PROJECT_ROOT.
+    - Absolute path lama yang mengandung cnn_results/dataset akan direbase ke PROJECT_ROOT.
+    """
+    p = Path(path_value)
+    raw = str(path_value).replace("\\", "/")
+
+    # Relative path: paksa relatif ke root project, bukan current working directory notebook/IDE.
+    if not p.is_absolute():
+        return default_base / p
+
+    # Absolute path valid boleh dipakai.
+    if p.exists():
         return p
-    # Jika CSV menyimpan path relatif, coba relatif dari folder training_summary.csv.
-    rel = summary_path.parent / p
-    if rel.is_file():
-        return rel
-    # Jika path Windows absolute dibaca di OS lain, tetap kembalikan apa adanya.
+
+    # Rebase path lama D:/project/cnn_training/cnn_results/... ke PROJECT_ROOT/cnn_results/...
+    lowered = raw.lower()
+    for marker, base in (("/cnn_results/", PROJECT_ROOT / "cnn_results"), ("cnn_results/", PROJECT_ROOT / "cnn_results"), ("/dataset/", PROJECT_ROOT / "dataset"), ("dataset/", PROJECT_ROOT / "dataset")):
+        idx = lowered.find(marker)
+        if idx >= 0:
+            tail = raw[idx + len(marker):]
+            rebased = base / Path(tail)
+            return rebased
+
+    return p
+
+def _path_from_training_summary(raw_path: str, summary_path: Path) -> Path:
+    """Ubah path checkpoint/history dari CSV menjadi path lokal yang benar.
+
+    Training summary lama sering menyimpan absolute path seperti
+    D:/project/cnn_training/cnn_results/...
+    Jika project dipindah/namanya berubah menjadi cnn-training, path tersebut
+    tidak valid. Fungsi ini mencari ulang bagian setelah folder cnn_results
+    relatif terhadap PROJECT_ROOT/OUTPUT_ROOT.
+    """
+    raw = str(raw_path).strip().strip('"').strip("'")
+    p = Path(raw)
+
+    candidates: List[Path] = []
+    candidates.append(p)
+
+    # Jika path relatif di CSV.
+    if not p.is_absolute():
+        candidates.append(summary_path.parent / p)
+        candidates.append(PROJECT_ROOT / p)
+
+    # Ambil suffix setelah cnn_results/dataset, baik format Windows maupun POSIX.
+    normalized = raw.replace("\\", "/")
+    lowered = normalized.lower()
+    for marker, base in (("/cnn_results/", OUTPUT_ROOT), ("cnn_results/", OUTPUT_ROOT), ("/dataset/", DATASET_DIR), ("dataset/", DATASET_DIR)):
+        idx = lowered.find(marker)
+        if idx != -1:
+            suffix = normalized[idx + len(marker):].lstrip("/")
+            candidates.append(base / PureWindowsPath(suffix))
+            candidates.append(base / Path(suffix))
+
+    # Fallback untuk file yang hanya namanya berubah lokasi, misal best_*.pth.
+    name = PureWindowsPath(raw).name or p.name
+    if name:
+        candidates.extend(OUTPUT_ROOT.glob(f"**/{name}"))
+
+    for candidate in candidates:
+        try:
+            if candidate.is_file():
+                return candidate
+        except OSError:
+            continue
+
+    # Kembalikan kandidat lokal yang paling masuk akal agar pesan error mudah dibaca.
+    for candidate in candidates:
+        if str(candidate).startswith(str(OUTPUT_ROOT)) or str(candidate).startswith(str(PROJECT_ROOT)):
+            return candidate
     return p
 
 
@@ -178,7 +260,7 @@ def checkpoint_info(path: Path, fallback_model_name: str = "unknown") -> Dict[st
     return info
 
 
-def discover_checkpoints(selection: str, training_summary: Path) -> List[Path]:
+def discover_checkpoints(selection: str, training_summary: Path, search_root: Path | None = None) -> List[Path]:
     """Temukan checkpoint untuk evaluasi.
 
     Prioritas mode best:
@@ -187,6 +269,7 @@ def discover_checkpoints(selection: str, training_summary: Path) -> List[Path]:
     3. Fallback ke final checkpoint jika tidak ada best checkpoint.
     """
     selected: List[Path] = []
+    search_root = search_root or (training_summary.parent if training_summary and training_summary.parent.exists() else OUTPUT_ROOT)
 
     if selection == "best" and training_summary.is_file():
         df = pd.read_csv(training_summary)
@@ -201,7 +284,7 @@ def discover_checkpoints(selection: str, training_summary: Path) -> List[Path]:
     patterns = ["**/*best*.pth", "**/*final*.pth"] if selection == "all" else ["**/*best*.pth"]
     candidates: List[Path] = []
     for pattern in patterns:
-        candidates.extend(OUTPUT_ROOT.glob(pattern))
+        candidates.extend(search_root.glob(pattern))
     candidates = [p for p in _dedupe_paths(candidates) if p.is_file()]
 
     if selection == "all":
@@ -209,7 +292,7 @@ def discover_checkpoints(selection: str, training_summary: Path) -> List[Path]:
 
     if not candidates:
         # Fallback: final checkpoint tetap bisa dievaluasi, tetapi bukan prioritas.
-        candidates = [p for p in OUTPUT_ROOT.glob("**/*final*.pth") if p.is_file()]
+        candidates = [p for p in search_root.glob("**/*final*.pth") if p.is_file()]
 
     if not candidates:
         return []
@@ -901,34 +984,105 @@ def evaluate_one(checkpoint: Path, args, output_dir: Path):
 
     return metrics_3, info
 
-def main():
-    args = parse_args()
-    set_seed(args.seed, deterministic=False)
-    output_dir = Path(args.output_dir)
+
+def _evaluation_jobs(args):
+    """Susun pekerjaan evaluasi berdasarkan versi training.
+
+    Default baru: --eval-version both sehingga v1_standard dan v2_optimized
+    dievaluasi dalam satu kali running. Jika --checkpoint diisi manual,
+    script hanya mengevaluasi checkpoint manual tersebut.
+    """
+    if args.checkpoint:
+        manual_summary = _resolve_user_path(args.training_summary) if args.training_summary else OUTPUT_ROOT / "v2_optimized" / "training_summary.csv"
+        manual_output = _resolve_user_path(args.output_dir) if args.output_dir else OUTPUT_ROOT / "evaluation_manual"
+        return [{
+            "version_label": "manual",
+            "summary": manual_summary,
+            "search_root": manual_summary.parent,
+            "output_dir": manual_output,
+        }]
+
+    presets = {
+        "v1": {
+            "version_label": "v1_standard",
+            "summary": OUTPUT_ROOT / "v1_standard" / "training_summary.csv",
+            "search_root": OUTPUT_ROOT / "v1_standard",
+            "output_dir": OUTPUT_ROOT / "evaluation_v1_best",
+        },
+        "v2": {
+            "version_label": "v2_optimized",
+            "summary": OUTPUT_ROOT / "v2_optimized" / "training_summary.csv",
+            "search_root": OUTPUT_ROOT / "v2_optimized",
+            "output_dir": OUTPUT_ROOT / "evaluation_v2_best",
+        },
+    }
+
+    keys = ["v1", "v2"] if args.eval_version == "both" else [args.eval_version]
+    jobs = []
+    for key in keys:
+        job = dict(presets[key])
+        # --training-summary hanya override saat evaluasi satu versi, agar mode both tetap jelas v1 dan v2.
+        if args.training_summary and args.eval_version != "both":
+            job["summary"] = _resolve_user_path(args.training_summary)
+            job["search_root"] = job["summary"].parent
+        if args.output_dir:
+            base_out = _resolve_user_path(args.output_dir)
+            job["output_dir"] = base_out if len(keys) == 1 else base_out / job["version_label"]
+        jobs.append(job)
+    return jobs
+
+
+def _run_evaluation_job(args, job: Dict[str, Path]) -> pd.DataFrame:
+    training_summary = Path(job["summary"])
+    search_root = Path(job["search_root"])
+    output_dir = Path(job["output_dir"])
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    print_cuda_diagnostics()
+    args.training_summary = str(_resolve_user_path(training_summary))
+    args.output_dir = str(_resolve_user_path(output_dir))
+
+    print("\n" + "=" * 70)
+    print(f"EVALUASI {job['version_label']}")
+    print("=" * 70)
+    print(f"PROJECT_ROOT     = {PROJECT_ROOT}")
+    print(f"OUTPUT_ROOT      = {OUTPUT_ROOT}")
+    print(f"search_root      = {search_root}")
+    print(f"training_summary = {training_summary}")
+    print(f"output_dir       = {output_dir}")
 
     if args.checkpoint:
-        checkpoints = [Path(p) for p in args.checkpoint]
+        checkpoints = [_resolve_user_path(p) for p in args.checkpoint]
         selection_label = "manual"
     else:
-        checkpoints = discover_checkpoints(args.selection, Path(args.training_summary))
+        checkpoints = discover_checkpoints(args.selection, training_summary, search_root=search_root)
         selection_label = args.selection
 
     checkpoints = [p for p in checkpoints if p.is_file()]
     if not checkpoints:
+        searched = [
+            f"PROJECT_ROOT={PROJECT_ROOT}",
+            f"OUTPUT_ROOT={OUTPUT_ROOT}",
+            f"search_root={search_root}",
+            f"training_summary={training_summary}",
+        ]
         raise FileNotFoundError(
-            "Checkpoint .pth tidak ditemukan. Jalankan training dulu, atau berikan path manual, contoh:\n"
-            "python src/evaluate_models.py --checkpoint cnn_results/v2_optimized/v2_optimized_best_mobilenetv3_small_fine.pth"
+            "Checkpoint .pth tidak ditemukan. Script sudah mencari di:\n- "
+            + "\n- ".join(searched)
+            + "\n\nSolusi cepat:\n"
+            "1) Pastikan folder v1_standard/v2_optimized berisi file .pth, atau\n"
+            "2) Jalankan: python src/evaluate_models.py --eval-version both --selection best, atau\n"
+            "3) Evaluasi manual, contoh:\n"
+            "   python src/evaluate_models.py --checkpoint cnn_results/v1_standard/v1_standard_best_mobilenetv3_small_fine.pth"
         )
 
     selected_rows = [checkpoint_info(p, args.model_name) for p in checkpoints]
+    for row in selected_rows:
+        row["Evaluation Version"] = job["version_label"]
     pd.DataFrame(selected_rows).to_csv(output_dir / "selected_checkpoints.csv", index=False)
-    save_json({"selection": selection_label, "checkpoints": selected_rows}, output_dir / "selected_checkpoints.json")
+    save_json({"version": job["version_label"], "selection": selection_label, "checkpoints": selected_rows}, output_dir / "selected_checkpoints.json")
 
     if not args.skip_training_history_plots:
-        history_manifest = save_training_history_outputs(Path(args.training_summary), output_dir)
+        history_manifest = save_training_history_outputs(training_summary, output_dir)
         if not history_manifest.empty:
             print("Training history plots saved to:", output_dir / "training_history")
 
@@ -940,19 +1094,19 @@ def main():
     for ckpt in checkpoints:
         print("Evaluating:", ckpt)
         metrics_3, _ = evaluate_one(ckpt, args, output_dir)
+        metrics_3["Evaluation Version"] = job["version_label"]
         all_metrics.append(metrics_3)
 
     df = pd.DataFrame(all_metrics)
     suffix = "best" if selection_label == "best" else "manual" if selection_label == "manual" else "all"
-    # Semua file ringkasan hanya berisi evaluasi tiga kelas hama.
     df.to_csv(output_dir / "overall_evaluation_results.csv", index=False)
     df.to_csv(output_dir / f"overall_evaluation_results_{suffix}.csv", index=False)
     df.to_csv(output_dir / "overall_evaluation_results_3class_only.csv", index=False)
     df.to_csv(output_dir / f"overall_evaluation_results_{suffix}_3class_only.csv", index=False)
 
-    # Ringkasan console hanya menampilkan scope tiga kelas hama.
     console_cols = [
         c for c in [
+            "Evaluation Version",
             "Architecture",
             "Report Scope",
             "Accuracy",
@@ -967,9 +1121,33 @@ def main():
         ]
         if c in df.columns
     ]
-    with pd.option_context("display.max_columns", None, "display.width", 220, "display.max_colwidth", 80):
+    with pd.option_context("display.max_columns", None, "display.width", 240, "display.max_colwidth", 90):
         print(df[console_cols])
     print("Saved to:", output_dir)
+    return df
+
+def main():
+    args = parse_args()
+
+    # Paksa semua path mengikuti root project saat ini.
+    args.dataset_dir = str(_resolve_user_path(args.dataset_dir))
+
+    set_seed(args.seed, deterministic=False)
+    print_cuda_diagnostics()
+
+    jobs = _evaluation_jobs(args)
+    result_frames = []
+    for job in jobs:
+        result_frames.append(_run_evaluation_job(args, job))
+
+    if len(result_frames) > 1:
+        combined_dir = OUTPUT_ROOT / "evaluation_compare_v1_v2"
+        combined_dir.mkdir(parents=True, exist_ok=True)
+        combined = pd.concat(result_frames, ignore_index=True)
+        combined.to_csv(combined_dir / "overall_evaluation_results_v1_v2_combined.csv", index=False)
+        combined.to_csv(combined_dir / "overall_evaluation_results_v1_v2_combined_3class_only.csv", index=False)
+        print("\nCombined V1 + V2 summary saved to:", combined_dir)
+
 
 
 if __name__ == "__main__":

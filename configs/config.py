@@ -1,25 +1,21 @@
 """
 Konfigurasi utama pelatihan, evaluasi, dan konversi model CNN.
 
-Struktur dataset yang diharapkan:
-DATASET_DIR/
-  train/
-    penggerek_batang/
-    walang_sangit/
-    wereng_batang_cokelat/
-    tidak_ada_hama/
-  val/
-    ...
-  test/
-    ...
+FIX PATH:
+- Project root mengikuti lokasi folder project saat ini.
+- Tidak lagi memakai path hardcode D:\\project\\cnn_training.
+- Aman untuk folder bernama cnn-training maupun lokasi lain.
 """
 from pathlib import Path
 
-# Ganti path ini sesuai lokasi dataset di laptop kamu.
-DATASET_DIR = Path(r"D:\project\cnn_training\dataset")
+# Root project otomatis dari lokasi file ini:
+# D:/project/cnn-training/configs/config.py -> D:/project/cnn-training
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-# Output utama.
-OUTPUT_ROOT = Path(r"D:\project\cnn_training\cnn_results")
+# Pakai folder di dalam project saat ini.
+# Jangan hardcode D:\project\cnn_training karena folder Anda bernama cnn-training.
+DATASET_DIR = PROJECT_ROOT / "dataset"
+OUTPUT_ROOT = PROJECT_ROOT / "cnn_results"
 
 IMG_SIZE = 224
 SEED = 46
