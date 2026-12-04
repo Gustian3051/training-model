@@ -21,7 +21,7 @@ def interpreter_type():
             from tensorflow.lite import Interpreter
             return Interpreter
         except ImportError as exc:
-            raise RuntimeError('Butuh ai-edge-litert (requirements-export.txt) untuk memvalidasi TFLite') from exc
+            raise RuntimeError('Butuh ai-edge-litert (pip install -r requirements.txt) untuk memvalidasi TFLite') from exc
 
 
 def main():

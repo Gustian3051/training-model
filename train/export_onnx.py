@@ -21,7 +21,7 @@ def main():
         import onnx
         import onnxruntime as ort
     except ImportError as exc:
-        raise SystemExit('Install dependensi ekspor: pip install -r requirements-export.txt') from exc
+        raise SystemExit('Install dependensi ekspor: pip install -r requirements.txt') from exc
     model,_=load_checkpoint(args.checkpoint.resolve())
     exported=RawPixelModel(model).eval()
     sample=torch.rand(1,3,config.IMAGE_HEIGHT,config.IMAGE_WIDTH,dtype=torch.float32)*255

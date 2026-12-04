@@ -17,7 +17,7 @@ def run(script: str, *args: str):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('--arch',choices=[*config.ARCHITECTURES,'all'],default=config.DEFAULT_ARCH,
-        help="Arsitektur; 'all' melatih ketiganya pada dataset & split yang sama lalu membandingkan")
+        help="Arsitektur; 'all' melatih semua arsitektur di config.ARCHITECTURES pada dataset & split yang sama lalu membandingkan")
     p.add_argument('--skip-prepare',action='store_true',help='Gunakan data/dataset existing')
     p.add_argument('--stage1-epochs',type=int)
     p.add_argument('--stage2-epochs',type=int)

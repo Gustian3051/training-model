@@ -20,7 +20,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import config
 from common import image_raw_nchw, split_files
 
-ARCHS = ['mobilenet_v3_small', 'shufflenet_v2_x1_0', 'efficientnet_b0']
+ARCHS = list(config.ARCHITECTURES)
 REPORTS = Path(__file__).resolve().parent / 'reports'
 OUTPUTS = Path(__file__).resolve().parent / 'outputs'
 
