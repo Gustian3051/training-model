@@ -1,0 +1,41 @@
+{
+  "architecture": "mobilenet_v3_small",
+  "parameters": 1521956,
+  "checkpoint": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\mobilenet_v3_small.pth",
+  "sha256": "666dc8f10d01435c5e29895cca7714c683a6ea2bdd42c82862735a25e4772f30",
+  "selection_criterion": "val_macro_f1 (naik); seri -> val_loss (turun)",
+  "best_validation_loss": 0.22490457102564945,
+  "best_validation_macro_f1": 0.9616850884254625,
+  "best_validation_accuracy": 0.9616564417177914,
+  "best_validation_recall": {
+    "penggerek_batang": 0.9325153374233128,
+    "wereng_batang_cokelat": 0.9754601226993865,
+    "walang_sangit": 0.9815950920245399,
+    "bukan_hama": 0.9570552147239264
+  },
+  "best_stage": "fine_tuning",
+  "best_epoch": 19,
+  "imbalance_mode": "weights",
+  "loss": "ce",
+  "ema_decay": 0.998,
+  "train_class_counts": {
+    "penggerek_batang": 760,
+    "wereng_batang_cokelat": 760,
+    "walang_sangit": 760,
+    "bukan_hama": 760
+  },
+  "class_weights": {
+    "penggerek_batang": 1.0,
+    "wereng_batang_cokelat": 1.0,
+    "walang_sangit": 1.0,
+    "bukan_hama": 1.0
+  },
+  "dataset": "D:\\project\\penelitian\\training-model\\data\\dataset",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "torch": "2.15.0+cpu",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "device": "cpu",
+  "epochs_completed": 44,
+  "pretrained": true,
+  "test_split_used_for_training": false
+}

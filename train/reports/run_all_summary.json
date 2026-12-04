@@ -1,0 +1,97 @@
+{
+  "finished": "2026-12-04T01:50:36",
+  "ok": true,
+  "total_seconds": 3991.0,
+  "args": {
+    "arch": [
+      "all"
+    ],
+    "device": "auto",
+    "provider": "cpu",
+    "prepare": false,
+    "retrain": false,
+    "stage1_epochs": null,
+    "stage2_epochs": null,
+    "batch_size": null,
+    "qat": "auto",
+    "no_precisions": false,
+    "no_dashboard": false,
+    "output": "None",
+    "open": true,
+    "dry_run": false
+  },
+  "steps": [
+    {
+      "title": "Cek spesifikasi mesin dan dependensi",
+      "command": "check_environment.py",
+      "status": "ok",
+      "seconds": 4.7
+    },
+    {
+      "title": "Siapkan dataset (bersihkan, split, audit)",
+      "command": "dataset/prepare_dataset.py",
+      "status": "ok",
+      "seconds": 183.2
+    },
+    {
+      "title": "MobileNetV3-Small: training",
+      "command": "train/train_model.py --arch mobilenet_v3_small --device auto",
+      "status": "ok",
+      "seconds": 2835.5
+    },
+    {
+      "title": "MobileNetV3-Small: kalibrasi",
+      "command": "train/calibrate.py --arch mobilenet_v3_small",
+      "status": "ok",
+      "seconds": 13.9
+    },
+    {
+      "title": "MobileNetV3-Small: ekspor ONNX",
+      "command": "train/export_onnx.py --arch mobilenet_v3_small",
+      "status": "ok",
+      "seconds": 6.0
+    },
+    {
+      "title": "MobileNetV3-Small: konversi TFLite",
+      "command": "train/convert_tflite.py --arch mobilenet_v3_small",
+      "status": "ok",
+      "seconds": 14.6
+    },
+    {
+      "title": "MobileNetV3-Small: evaluasi pth/onnx/tflite",
+      "command": "train/evaluate_model.py --arch mobilenet_v3_small --provider cpu",
+      "status": "ok",
+      "seconds": 66.7
+    },
+    {
+      "title": "MobileNetV3-Small: ringkasan format",
+      "command": "train/compare_results.py --arch mobilenet_v3_small",
+      "status": "ok",
+      "seconds": 1.0
+    },
+    {
+      "title": "Varian presisi ONNX (fp32/fp16/int8/int16) + evaluasi",
+      "command": "train/export_onnx_precisions.py --arch all --provider cpu",
+      "status": "ok",
+      "seconds": 171.3
+    },
+    {
+      "title": "MobileNetV3-Small: QAT int8",
+      "command": "train/qat_train.py --arch mobilenet_v3_small",
+      "status": "ok",
+      "seconds": 675.3
+    },
+    {
+      "title": "Tetapkan int8 final per model (dari akurasi val)",
+      "command": "train/finalize_int8.py",
+      "status": "ok",
+      "seconds": 13.2
+    },
+    {
+      "title": "Bangun dashboard",
+      "command": "train/build_dashboard.py",
+      "status": "ok",
+      "seconds": 5.6
+    }
+  ]
+}

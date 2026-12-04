@@ -1,0 +1,11 @@
+{
+  "source": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\mobilenet_v3_small.pth",
+  "onnx": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\mobilenet_v3_small.onnx",
+  "size_bytes": 6102008,
+  "sha256": "8fd885013e0766f1bbe756a34d6bcaca4ef65071dcdddb304914e848f3f13e65",
+  "source_checkpoint_sha256": "666dc8f10d01435c5e29895cca7714c683a6ea2bdd42c82862735a25e4772f30",
+  "max_abs_difference": 3.725290298461914e-07,
+  "input": "float32 NCHW [1,3,224,224], RGB 0..255",
+  "output": "float32 [1,4] probabilities",
+  "includes_normalization": true
+}

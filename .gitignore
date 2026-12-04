@@ -8,7 +8,5 @@ data/raw/*
 data/raw_clean/
 data/raw_rejected/
 data/dataset/
-train/outputs/*
 !train/outputs/.gitkeep
-train/reports/*
 !train/reports/.gitkeep

@@ -1,0 +1,34 @@
+{
+  "architecture": "mobilenet_v3_small",
+  "epochs_requested": 6,
+  "selected_epoch": 5,
+  "lr": 5e-05,
+  "export_fix": null,
+  "observer_epochs": 3,
+  "calibration_batches": 20,
+  "val_fp32": {
+    "accuracy": 0.9616564417177914,
+    "macro_f1": 0.9616850884254625
+  },
+  "val_qat_start": {
+    "accuracy": 0.3343558282208589,
+    "macro_f1": 0.28738874015611143
+  },
+  "val_qat_selected": {
+    "accuracy": 0.8466257668711656,
+    "macro_f1": 0.8462079904044317
+  },
+  "export": {
+    "weights_int8": 54,
+    "unmatched_nodes": [],
+    "channels_requantized_symmetric": 56,
+    "max_prob_diff_vs_pytorch_fakequant": 0.5913920998573303,
+    "argmax_agreement_vs_pytorch_fakequant": 0.95,
+    "val100_acc_pytorch_fakequant": 0.91,
+    "val100_acc_onnx": 0.93
+  },
+  "onnx": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\onnx_precisions\\mobilenet_v3_small_int8_qat.onnx",
+  "onnx_sha256": "c6ba79cef853fbf5597c9fecf955a7cc421e12410af70232eded349c5c4ed445",
+  "torch": "2.15.0+cpu",
+  "test_split_used_for_training_or_selection": false
+}

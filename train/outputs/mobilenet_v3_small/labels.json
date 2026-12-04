@@ -1,0 +1,30 @@
+{
+  "architecture": "mobilenet_v3_small",
+  "labels": [
+    "penggerek_batang",
+    "wereng_batang_cokelat",
+    "walang_sangit",
+    "bukan_hama"
+  ],
+  "codes": [
+    "01",
+    "02",
+    "03",
+    "04"
+  ],
+  "size": [
+    224,
+    224
+  ],
+  "rgb": true,
+  "input_dtype": "float32",
+  "pixel_range": [
+    0,
+    255
+  ],
+  "normalization_in_exported_graph": true,
+  "calibration": {
+    "temperature": 0.47862815512869405,
+    "confidence_threshold": 0.39665791392326355
+  }
+}

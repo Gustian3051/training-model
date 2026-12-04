@@ -1,0 +1,28 @@
+{
+  "source_onnx": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\mobilenet_v3_small.onnx",
+  "tflite": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\mobilenet_v3_small.tflite",
+  "input_shape": [
+    1,
+    224,
+    224,
+    3
+  ],
+  "input_dtype": "<class 'numpy.float32'>",
+  "layout": "NHWC",
+  "output_shape": [
+    1,
+    4
+  ],
+  "size_bytes": 6122660,
+  "sha256": "cda6e5bca7f7511c35a33f20069a3d3b53baa863f8ac24f79056156cd780c1ab",
+  "max_abs_difference": 2.980232238769531e-07,
+  "test": "random RGB input 0..255; compare ONNX",
+  "parity_tolerance": 0.02,
+  "real_image_parity": {
+    "split": "val",
+    "images": 100,
+    "argmax_agreement": 1.0,
+    "max_abs_difference": 1.3709068298339844e-06,
+    "min_agreement_required": 0.99
+  }
+}

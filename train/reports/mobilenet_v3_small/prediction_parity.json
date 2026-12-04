@@ -1,0 +1,10 @@
+{
+  "onnx": {
+    "against": "pth",
+    "argmax_agreement": 1.0
+  },
+  "tflite": {
+    "against": "pth",
+    "argmax_agreement": 1.0
+  }
+}

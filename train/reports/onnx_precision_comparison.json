@@ -1,0 +1,155 @@
+[
+  {
+    "arch": "mobilenet_v3_small",
+    "precision": "fp32",
+    "file": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\onnx_precisions\\mobilenet_v3_small_fp32.onnx",
+    "sha256": "40b76e316d1af9c84af852491ce6508b91086137a7a50e98b54deaca7131f363",
+    "size_mb": 5.83,
+    "accuracy": 0.9325153374233128,
+    "macro_f1": 0.9324863317482387,
+    "accuracy_ci95_low": 0.9141104294478528,
+    "accuracy_ci95_high": 0.950920245398773,
+    "negative_false_positive_rate": 0.1165644171779141,
+    "pest_missed_as_negative_rate": 0.0081799591002045,
+    "latency_ms_median": 2.140550000149233,
+    "latency_ms_p95": 3.360470001280189,
+    "argmax_agreement_vs_fp32": 1.0,
+    "max_prob_diff_vs_fp32": 0.0,
+    "calibration_images": null,
+    "int8_fp32_layers": null,
+    "int8_selection": null,
+    "eval_device": "CPU"
+  },
+  {
+    "arch": "mobilenet_v3_small",
+    "precision": "fp16",
+    "file": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\onnx_precisions\\mobilenet_v3_small_fp16.onnx",
+    "sha256": "5ccc40fede42b24aef59fa4da6efc6c46a08db3afc9561ac492bbe7c71ad72dc",
+    "size_mb": 2.939,
+    "accuracy": 0.9309815950920245,
+    "macro_f1": 0.930974471869246,
+    "accuracy_ci95_low": 0.9125383435582821,
+    "accuracy_ci95_high": 0.950920245398773,
+    "negative_false_positive_rate": 0.1165644171779141,
+    "pest_missed_as_negative_rate": 0.0081799591002045,
+    "latency_ms_median": 2.136699999937264,
+    "latency_ms_p95": 3.3418200004234673,
+    "argmax_agreement_vs_fp32": 0.9984662576687117,
+    "max_prob_diff_vs_fp32": 0.015043497085571289,
+    "calibration_images": null,
+    "int8_fp32_layers": null,
+    "int8_selection": null,
+    "eval_device": "CPU"
+  },
+  {
+    "arch": "mobilenet_v3_small",
+    "precision": "int8",
+    "file": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\onnx_precisions\\mobilenet_v3_small_int8.onnx",
+    "sha256": "7a1ae8d7ca8fd3b4ff0b79448f07e060fe805725028146cb2059fab75da3098a",
+    "size_mb": 1.829,
+    "accuracy": 0.8911042944785276,
+    "macro_f1": 0.8902652815473624,
+    "accuracy_ci95_low": 0.8696319018404908,
+    "accuracy_ci95_high": 0.914148773006135,
+    "negative_false_positive_rate": 0.20245398773006135,
+    "pest_missed_as_negative_rate": 0.02044989775051125,
+    "latency_ms_median": 2.9199500004324364,
+    "latency_ms_p95": 4.2863549999310635,
+    "argmax_agreement_vs_fp32": 0.9309815950920245,
+    "max_prob_diff_vs_fp32": 0.6898307800292969,
+    "calibration_images": 200,
+    "int8_fp32_layers": [
+      "/backbone/features/features.1/block/block.0/block.0.0/Conv",
+      "/backbone/features/features.0/features.0.0/Conv",
+      "/backbone/features/features.2/block/block.1/block.1.0/Conv",
+      "/backbone/features/features.5/block/block.3/block.3.0/Conv",
+      "/backbone/features/features.4/block/block.1/block.1.0/Conv",
+      "/backbone/features/features.2/block/block.0/block.0.0/Conv"
+    ],
+    "int8_selection": {
+      "val_acc_fp32": 0.96,
+      "val_acc_full_int8": 0.28,
+      "tolerance": 0.02,
+      "most_sensitive": [
+        [
+          "/backbone/features/features.1/block/block.0/block.0.0/Conv",
+          0.85
+        ],
+        [
+          "/backbone/features/features.0/features.0.0/Conv",
+          0.64
+        ],
+        [
+          "/backbone/features/features.2/block/block.1/block.1.0/Conv",
+          0.04
+        ],
+        [
+          "/backbone/features/features.5/block/block.3/block.3.0/Conv",
+          0.01
+        ],
+        [
+          "/backbone/features/features.4/block/block.1/block.1.0/Conv",
+          0.01
+        ]
+      ],
+      "val_acc_after_exclusion": 0.89,
+      "val_acc_final": 0.89,
+      "fp32_layers": [
+        "/backbone/features/features.1/block/block.0/block.0.0/Conv",
+        "/backbone/features/features.0/features.0.0/Conv",
+        "/backbone/features/features.2/block/block.1/block.1.0/Conv",
+        "/backbone/features/features.5/block/block.3/block.3.0/Conv",
+        "/backbone/features/features.4/block/block.1/block.1.0/Conv",
+        "/backbone/features/features.2/block/block.0/block.0.0/Conv"
+      ]
+    },
+    "eval_device": "CPU",
+    "int8_method": "PTQ"
+  },
+  {
+    "arch": "mobilenet_v3_small",
+    "precision": "int16",
+    "file": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\onnx_precisions\\mobilenet_v3_small_int16.onnx",
+    "sha256": "f7a812e25ef2783a5d6f388ba0dd8d721cdcba8c926f4cc19159de8a13482f3e",
+    "size_mb": 3.114,
+    "accuracy": 0.9325153374233128,
+    "macro_f1": 0.9324260419927719,
+    "accuracy_ci95_low": 0.9141104294478528,
+    "accuracy_ci95_high": 0.950920245398773,
+    "negative_false_positive_rate": 0.12269938650306748,
+    "pest_missed_as_negative_rate": 0.0081799591002045,
+    "latency_ms_median": 5.8523500001683715,
+    "latency_ms_p95": 9.627245000683608,
+    "argmax_agreement_vs_fp32": 0.9938650306748467,
+    "max_prob_diff_vs_fp32": 0.18641114234924316,
+    "calibration_images": 200,
+    "int8_fp32_layers": null,
+    "int8_selection": null,
+    "eval_device": "CPU"
+  },
+  {
+    "arch": "mobilenet_v3_small",
+    "precision": "int8_alt_qat",
+    "file": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\onnx_precisions\\alt\\mobilenet_v3_small_int8_qat.onnx",
+    "sha256": "c6ba79cef853fbf5597c9fecf955a7cc421e12410af70232eded349c5c4ed445",
+    "size_mb": 1.664,
+    "accuracy": 0.8450920245398773,
+    "macro_f1": 0.8444661308565294,
+    "accuracy_ci95_low": 0.8174846625766872,
+    "accuracy_ci95_high": 0.8711656441717791,
+    "negative_false_positive_rate": 0.19631901840490798,
+    "pest_missed_as_negative_rate": 0.04294478527607362,
+    "latency_ms_median": 2.3112500002753222,
+    "latency_ms_p95": 3.3266050008023735,
+    "argmax_agreement_vs_fp32": 0.8819018404907976,
+    "max_prob_diff_vs_fp32": null,
+    "calibration_images": null,
+    "int8_fp32_layers": null,
+    "int8_selection": {
+      "method": "QAT",
+      "selected_epoch": 5,
+      "val_acc_qat": 0.8466257668711656,
+      "val_acc_fp32": 0.9616564417177914
+    }
+  }
+]
