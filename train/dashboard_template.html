@@ -1,0 +1,2473 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>__TITLE__</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --page: #f9f9f9;
+        --surface-1: #ffffff;
+        --ink: #191919;
+        --ink-2: #666666;
+        --grid: #e7e7e7;
+        --axis: #c2c2c2;
+        --border: rgba(11, 11, 11, 0.1);
+        --s1: #257de0;
+        --s2: #f47230;
+        --s3: #00b894;
+        --s4: #f2a600;
+        --s5: #ee7fac;
+        --s6: #008a17;
+        --s7: #6a4ce2;
+        --s8: #ec4647;
+        --seq-hi: #0e3d7e;
+        --on-seq: #ffffff;
+        --good: #006c10;
+        --ghost: rgba(11, 11, 11, 0.06);
+        --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:where(:not([data-theme="light"])) {
+          color-scheme: dark;
+          --page: #0b0b0b;
+          --surface-1: #191919;
+          --ink: #efefef;
+          --ink-2: #9c9c9c;
+          --grid: #303030;
+          --axis: #474747;
+          --border: rgba(255, 255, 255, 0.1);
+          --s1: #338ced;
+          --s2: #e76624;
+          --s3: #00a888;
+          --s4: #d28e05;
+          --s5: #e24d8b;
+          --s6: #0aac23;
+          --s7: #9887ef;
+          --s8: #eb6263;
+          --seq-hi: #519ced;
+          --on-seq: #0b0b0b;
+          --good: #53c556;
+          --ghost: rgba(255, 255, 255, 0.08);
+        }
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --page: #0b0b0b;
+        --surface-1: #191919;
+        --ink: #efefef;
+        --ink-2: #9c9c9c;
+        --grid: #303030;
+        --axis: #474747;
+        --border: rgba(255, 255, 255, 0.1);
+        --s1: #338ced;
+        --s2: #e76624;
+        --s3: #00a888;
+        --s4: #d28e05;
+        --s5: #e24d8b;
+        --s6: #0aac23;
+        --s7: #9887ef;
+        --s8: #eb6263;
+        --seq-hi: #519ced;
+        --on-seq: #0b0b0b;
+        --good: #53c556;
+        --ghost: rgba(255, 255, 255, 0.08);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font: 14px/1.5 var(--font);
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 28px 20px 64px;
+      }
+      header.top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 24px;
+        line-height: 1.25;
+        margin: 0 0 4px;
+        font-weight: 650;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 40px 0 4px;
+        font-weight: 650;
+      }
+      h3 {
+        font-size: 14px;
+        margin: 0;
+        font-weight: 650;
+      }
+      p.lead,
+      p.sub,
+      .note {
+        color: var(--ink-2);
+        margin: 0;
+      }
+      p.sub {
+        font-size: 12.5px;
+        margin-top: 2px;
+      }
+      section.group > p.lead {
+        margin-bottom: 14px;
+        font-size: 13px;
+      }
+      button {
+        font: inherit;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      button:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 2px solid var(--s1);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+      .ghost {
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: 12.5px;
+      }
+      .ghost:hover {
+        background: var(--ghost);
+      }
+      .ghost[aria-pressed="true"] {
+        background: var(--ghost);
+        font-weight: 600;
+      }
+
+      /* filter row + legend */
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 24px;
+        margin: 20px 0 16px;
+        padding: 10px 14px;
+        background: var(--surface-1);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      .toolbar .lab {
+        color: var(--ink-2);
+        font-size: 12.5px;
+        margin-right: 8px;
+      }
+      .seg {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .seg button {
+        background: transparent;
+        border: 0;
+        padding: 5px 12px;
+        font-size: 13px;
+        border-right: 1px solid var(--border);
+      }
+      .seg button:last-child {
+        border-right: 0;
+      }
+      .seg button:hover {
+        background: var(--ghost);
+      }
+      .seg button[aria-checked="true"] {
+        background: var(--ghost);
+        font-weight: 650;
+      }
+      .seg button[aria-checked="true"]::before {
+        content: "✓ ";
+        font-weight: 700;
+      }
+      .legend {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        align-items: center;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+      }
+
+      /* KPI */
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+      .tile {
+        background: var(--surface-1);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+      .tile .k {
+        color: var(--ink-2);
+        font-size: 12.5px;
+      }
+      .tile .v {
+        font-size: 32px;
+        line-height: 1.15;
+        font-weight: 650;
+        margin: 2px 0 4px;
+      }
+      .tile .v small {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--ink-2);
+      }
+      .tile .who {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+      }
+      .tile .ci {
+        color: var(--ink-2);
+        font-size: 12px;
+      }
+
+      /* cards */
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 470px), 1fr));
+        gap: 12px;
+      }
+      .card {
+        background: var(--surface-1);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 16px 12px;
+        min-width: 0;
+      }
+      .card.span {
+        grid-column: 1 / -1;
+      }
+      .card-h {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: flex-start;
+        margin-bottom: 8px;
+      }
+      .chart {
+        width: 100%;
+        position: relative;
+      }
+      .chart svg {
+        display: block;
+        overflow: visible;
+      }
+      svg text {
+        font-family: var(--font);
+      }
+      .t {
+        fill: var(--ink-2);
+        font-size: 11.5px;
+      }
+      .tl {
+        fill: var(--ink);
+        font-size: 12.5px;
+      }
+      .tv {
+        fill: var(--ink);
+        font-size: 12.5px;
+        font-weight: 650;
+      }
+      .foot {
+        color: var(--ink-2);
+        font-size: 12px;
+        margin-top: 6px;
+      }
+
+      /* tables */
+      .tw {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--grid);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      th {
+        color: var(--ink-2);
+        font-weight: 600;
+        font-size: 12px;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      td .mk {
+        display: inline-flex;
+        vertical-align: middle;
+        margin-right: 6px;
+      }
+
+      /* tabs */
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 10px 0 14px;
+      }
+      .tabs button {
+        background: var(--surface-1);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 7px 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13.5px;
+      }
+      .tabs button:hover {
+        background: var(--ghost);
+      }
+      .tabs button[aria-selected="true"] {
+        border-color: var(--ink-2);
+        font-weight: 650;
+        background: var(--ghost);
+      }
+
+      /* confusion matrix */
+      .cm {
+        border-collapse: separate;
+        border-spacing: 2px;
+        width: auto;
+      }
+      .cm th {
+        font-size: 11.5px;
+        text-align: center;
+        white-space: normal;
+        max-width: 92px;
+        padding: 4px 4px;
+        border: 0;
+        line-height: 1.25;
+      }
+      .cm th.rowh {
+        text-align: right;
+        max-width: 110px;
+      }
+      .cm td {
+        border: 0;
+        padding: 0;
+        text-align: center;
+      }
+      .cm .c {
+        width: 74px;
+        height: 58px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        border-radius: 6px;
+        font-variant-numeric: tabular-nums;
+        cursor: default;
+      }
+      .cm .c b {
+        font-size: 17px;
+        line-height: 1.1;
+      }
+      .cm .c i {
+        font-style: normal;
+        font-size: 11px;
+        opacity: 0.9;
+      }
+      .cm .c.hi {
+        color: var(--on-seq);
+      }
+      .cm .diag {
+        box-shadow: inset 0 0 0 2px var(--ink);
+      }
+      .axlab {
+        color: var(--ink-2);
+        font-size: 12px;
+      }
+      .defs {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px 16px;
+        margin: 0;
+      }
+      .defs div {
+        border-top: 1px solid var(--grid);
+        padding-top: 6px;
+      }
+      .defs dt {
+        color: var(--ink-2);
+        font-size: 12px;
+      }
+      .defs dd {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .detail {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 470px), 1fr));
+        gap: 12px;
+      }
+
+      /* tooltip */
+      .tip {
+        position: fixed;
+        z-index: 10;
+        pointer-events: none;
+        background: var(--surface-1);
+        color: var(--ink);
+        border: 1px solid var(--axis);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 12.5px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+        max-width: 280px;
+        display: none;
+      }
+      .tip .tt {
+        color: var(--ink-2);
+        font-size: 12px;
+        margin-bottom: 4px;
+      }
+      .tip .r {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .tip .key {
+        width: 12px;
+        height: 3px;
+        border-radius: 2px;
+        flex: none;
+      }
+      .tip .r strong {
+        font-variant-numeric: tabular-nums;
+      }
+      .tip .r span.n {
+        color: var(--ink-2);
+      }
+      ul.cav {
+        margin: 8px 0 0;
+        padding-left: 18px;
+        color: var(--ink-2);
+        font-size: 13px;
+      }
+      ul.cav li {
+        margin: 4px 0;
+      }
+      ul.cav b {
+        color: var(--ink);
+      }
+      .themebtn {
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div>
+          <h1 id="pageTitle"></h1>
+          <p class="lead" id="subtitle"></p>
+        </div>
+        <button
+          class="ghost themebtn"
+          id="themeBtn"
+          type="button"
+          aria-label="Ganti tema"
+        ></button>
+      </header>
+
+      <div class="toolbar" role="group" aria-label="Filter">
+        <div>
+          <span class="lab" id="fmtLab">Format model</span>
+          <span
+            class="seg"
+            role="radiogroup"
+            aria-labelledby="fmtLab"
+            id="fmtSeg"
+          ></span>
+        </div>
+        <div>
+          <span class="lab">Model</span><span class="legend" id="legend"></span>
+        </div>
+      </div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <section class="group" id="envSec">
+        <h2 data-nonum>Lingkungan pengujian</h2>
+        <p class="lead" id="envLead"></p>
+        <div class="grid" id="env"></div>
+      </section>
+
+      <section class="group">
+        <h2>1. Perbandingan hasil evaluasi (test set)</h2>
+        <p class="lead" id="cmpLead"></p>
+        <div class="grid" id="cmp"></div>
+      </section>
+
+      <section class="group">
+        <h2>2. Proses training</h2>
+        <p class="lead">
+          Training dua tahap: tahap 1 membekukan backbone, tahap 2 (fine-tuning)
+          membuka <span id="ftN"></span>. Bobot EMA dipakai untuk validasi dan
+          checkpoint. Checkpoint dipilih dari val macro-F1 tertinggi; titik
+          besar menandai epoch terpilih.
+        </p>
+        <div class="grid" id="trn"></div>
+      </section>
+
+      <section class="group">
+        <h2>3. Detail per model</h2>
+        <p class="lead" id="detLead"></p>
+        <div class="tabs" role="tablist" id="tabs"></div>
+        <div id="detail"></div>
+      </section>
+
+      <section class="group" id="expSec">
+        <h2>4. Ekspor ONNX / TFLite dan parity</h2>
+        <p class="lead">
+          Gerbang parity: selisih output maksimum antar format harus di bawah
+          toleransi, dan prediksi (argmax) harus sama dengan model PyTorch.
+        </p>
+        <div class="grid" id="exp"></div>
+      </section>
+
+      <section class="group" id="precSec" hidden>
+        <h2>5. Varian presisi ONNX (fp32, fp16, int8, int16)</h2>
+        <p class="lead" id="precLead"></p>
+        <div class="grid" id="prec"></div>
+      </section>
+
+      <section class="group">
+        <h2 id="notesH">Catatan dan batasan</h2>
+        <ul class="cav" id="notes"></ul>
+      </section>
+    </div>
+
+    <script>
+      const D = __DATA__;
+      const M = D.models;
+      const CLS = D.classes;
+      const CLS_NAME = D.class_names;
+      const PRIMARY = D.primary_format;
+      const ENV = D.environment;
+      const esc = (t) =>
+        String(t ?? "").replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        );
+      const devOf = (f) => (ENV.latency_devices[f] || ["CPU"]).join(" / ");
+      const COLORS = [
+        "var(--s1)",
+        "var(--s2)",
+        "var(--s3)",
+        "var(--s4)",
+        "var(--s5)",
+        "var(--s6)",
+        "var(--s7)",
+        "var(--s8)",
+      ];
+      const SHAPES = [
+        "circle",
+        "square",
+        "diamond",
+        "triangle",
+        "circle",
+        "square",
+        "diamond",
+        "triangle",
+      ];
+      const FMT_NAME = {
+        pth: "PyTorch (.pth)",
+        onnx: "ONNX (.onnx)",
+        tflite: "TFLite (.tflite)",
+      };
+      let FORMAT = PRIMARY;
+      let SEL = 0;
+
+      /* ---------- helpers ---------- */
+      const NS = "http://www.w3.org/2000/svg";
+      function s(tag, attrs = {}, kids = []) {
+        const e = document.createElementNS(NS, tag);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        for (const c of [].concat(kids)) if (c != null) e.append(c);
+        return e;
+      }
+      function h(tag, attrs = {}, kids = []) {
+        const e = document.createElement(tag);
+        for (const k in attrs) {
+          if (k === "class") e.className = attrs[k];
+          else if (k === "text") e.textContent = attrs[k];
+          else e.setAttribute(k, attrs[k]);
+        }
+        for (const c of [].concat(kids)) if (c != null) e.append(c);
+        return e;
+      }
+      const pct = (v, d = 1) => (v * 100).toFixed(d).replace(".", ",") + "%";
+      const num = (v, d = 2) => v.toFixed(d).replace(".", ",");
+      const fmtMs = (v) => num(v, v < 10 ? 2 : 1) + " ms";
+
+      function markerEl(shape, cx, cy, r, color, ring = true) {
+        const st = ring
+          ? { stroke: "var(--surface-1)", "stroke-width": 2 }
+          : {};
+        if (shape === "square")
+          return s("rect", {
+            x: cx - r * 0.9,
+            y: cy - r * 0.9,
+            width: r * 1.8,
+            height: r * 1.8,
+            rx: 1.5,
+            fill: color,
+            ...st,
+          });
+        if (shape === "triangle") {
+          const k = r * 1.25;
+          return s("polygon", {
+            points: `${cx},${cy - k} ${cx + k},${cy + k * 0.8} ${cx - k},${cy + k * 0.8}`,
+            fill: color,
+            ...st,
+          });
+        }
+        if (shape === "diamond") {
+          const k = r * 1.3;
+          return s("polygon", {
+            points: `${cx},${cy - k} ${cx + k},${cy} ${cx},${cy + k} ${cx - k},${cy}`,
+            fill: color,
+            ...st,
+          });
+        }
+        return s("circle", { cx, cy, r, fill: color, ...st });
+      }
+      function markerSvg(i, size = 14) {
+        const c = size / 2;
+        return s(
+          "svg",
+          {
+            width: size,
+            height: size,
+            viewBox: `0 0 ${size} ${size}`,
+            "aria-hidden": "true",
+          },
+          [markerEl(SHAPES[i], c, c, size * 0.3, COLORS[i], false)],
+        );
+      }
+      function niceStep(raw) {
+        const p = Math.pow(10, Math.floor(Math.log10(raw)));
+        const f = raw / p;
+        return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+      }
+      function niceTicks(min, max, n = 4) {
+        const step = niceStep((max - min) / n);
+        const lo = Math.floor(min / step + 1e-9) * step,
+          hi = Math.ceil(max / step - 1e-9) * step;
+        const ticks = [];
+        for (let v = lo; v <= hi + step / 2; v += step)
+          ticks.push(+v.toFixed(10));
+        return { ticks, min: lo, max: hi };
+      }
+
+      /* ---------- tooltip ---------- */
+      const tip = h("div", { class: "tip", role: "tooltip" });
+      document.body.append(tip);
+      function showTip(x, y, t) {
+        tip.replaceChildren();
+        if (t.title) tip.append(h("div", { class: "tt", text: t.title }));
+        for (const r of t.rows) {
+          const row = h("div", { class: "r" });
+          if (r.color)
+            row.append(
+              h("span", { class: "key", style: `background:${r.color}` }),
+            );
+          row.append(
+            h("strong", { text: r.value }),
+            h("span", { class: "n", text: r.name }),
+          );
+          tip.append(row);
+        }
+        tip.style.display = "block";
+        const w = tip.offsetWidth,
+          hh = tip.offsetHeight;
+        tip.style.left =
+          Math.max(8, Math.min(x + 14, innerWidth - w - 8)) + "px";
+        tip.style.top =
+          Math.max(8, Math.min(y + 14, innerHeight - hh - 8)) + "px";
+      }
+      const hideTip = () => {
+        tip.style.display = "none";
+      };
+      function hover(el, get) {
+        const mv = (e) => showTip(e.clientX, e.clientY, get());
+        el.addEventListener("pointermove", mv);
+        el.addEventListener("pointerenter", mv);
+        el.addEventListener("pointerleave", hideTip);
+        el.addEventListener("focus", () => {
+          const r = el.getBoundingClientRect();
+          showTip(r.left + r.width / 2, r.top + r.height / 2, get());
+        });
+        el.addEventListener("blur", hideTip);
+      }
+
+      /* ---------- responsive redraw ---------- */
+      let raf = 0;
+      const pending = new Set();
+      const RO = new ResizeObserver((entries) => {
+        for (const e of entries) pending.add(e.target);
+        if (!raf)
+          raf = requestAnimationFrame(() => {
+            raf = 0;
+            for (const el of pending)
+              if (el.isConnected && el._draw) el._draw();
+            pending.clear();
+          });
+      });
+      function mount(el, draw) {
+        el._draw = draw;
+        RO.observe(el);
+        draw();
+      }
+
+      /* ---------- charts ---------- */
+      function wrapLabel(text, max = 16) {
+        if (text.length <= max) return [text];
+        const w = text.split(" ");
+        let best = [text],
+          bd = Infinity;
+        for (let i = 1; i < w.length; i++) {
+          const a = w.slice(0, i).join(" "),
+            b = w.slice(i).join(" ");
+          const d = Math.abs(a.length - b.length);
+          if (d < bd) {
+            bd = d;
+            best = [a, b];
+          }
+        }
+        return best;
+      }
+
+      /* dot + whisker (CI), satu lajur per model */
+      function rangeChart(el, o) {
+        mount(el, () => {
+          const W = el.clientWidth;
+          if (!W) return;
+          const lane = 19,
+            padT = 6,
+            gap = 18,
+            labW = W < 470 ? 96 : 140,
+            right = 56,
+            axH = 26;
+          const nL = o.lanes || o.rows[0].items.length,
+            rowH = nL * lane + gap;
+          const H = padT + o.rows.length * rowH + axH;
+          const x0 = labW,
+            x1 = W - right;
+          const X = (v) => x0 + ((v - o.min) / (o.max - o.min)) * (x1 - x0);
+          const svg = s("svg", {
+            width: W,
+            height: H,
+            role: "img",
+            "aria-label": o.aria,
+          });
+          for (const t of o.ticks) {
+            svg.append(
+              s("line", {
+                x1: X(t),
+                x2: X(t),
+                y1: padT,
+                y2: H - axH,
+                stroke: "var(--grid)",
+                "stroke-width": 1,
+              }),
+            );
+            svg.append(
+              s(
+                "text",
+                {
+                  x: X(t),
+                  y: H - axH + 16,
+                  class: "t",
+                  "text-anchor": "middle",
+                },
+                o.fmtTick(t),
+              ),
+            );
+          }
+          svg.append(
+            s("line", {
+              x1: x0,
+              x2: x1,
+              y1: H - axH,
+              y2: H - axH,
+              stroke: "var(--axis)",
+            }),
+          );
+          o.rows.forEach((r, ri) => {
+            const top = padT + ri * rowH + gap / 2;
+            const lines = wrapLabel(r.label, W < 470 ? 13 : 20);
+            const cy = top + (nL * lane) / 2 - (lines.length - 1) * 7;
+            lines.forEach((ln, li) =>
+              svg.append(
+                s(
+                  "text",
+                  {
+                    x: x0 - 12,
+                    y: cy + li * 14 + 4,
+                    class: "tl",
+                    "text-anchor": "end",
+                  },
+                  ln,
+                ),
+              ),
+            );
+            const vals = r.items.map((i) => i.v);
+            const best =
+              o.best === "min" ? Math.min(...vals) : Math.max(...vals);
+            r.items.forEach((it, j) => {
+              const y = top + (o.lanes ? it.m : j) * lane + lane / 2,
+                c = COLORS[it.m];
+              const off = it.hi < o.min; // seluruh interval di kiri sumbu
+              if (off) {
+                svg.append(
+                  s("polygon", {
+                    points: `${x0 + 2},${y} ${x0 + 11},${y - 5} ${x0 + 11},${y + 5}`,
+                    fill: c,
+                    stroke: "var(--surface-1)",
+                    "stroke-width": 1,
+                  }),
+                );
+                svg.append(
+                  s(
+                    "text",
+                    { x: x0 + 16, y: y + 4, class: "tl" },
+                    `${o.fmtVal(it.v)} (di luar skala)`,
+                  ),
+                );
+              } else {
+                const lo = Math.max(it.lo, o.min);
+                svg.append(
+                  s("line", {
+                    x1: X(lo),
+                    x2: X(it.hi),
+                    y1: y,
+                    y2: y,
+                    stroke: c,
+                    "stroke-width": 2,
+                    "stroke-linecap": "round",
+                    opacity: 0.55,
+                  }),
+                );
+                for (const e of [it.lo, it.hi])
+                  if (e >= o.min)
+                    svg.append(
+                      s("line", {
+                        x1: X(e),
+                        x2: X(e),
+                        y1: y - 4,
+                        y2: y + 4,
+                        stroke: c,
+                        "stroke-width": 2,
+                        opacity: 0.55,
+                      }),
+                    );
+                svg.append(
+                  markerEl(SHAPES[it.m], X(Math.max(it.v, o.min)), y, 5, c),
+                );
+              }
+              if (it.v === best)
+                svg.append(
+                  s(
+                    "text",
+                    { x: x1 + 10, y: y + 4, class: "tv" },
+                    o.fmtVal(it.v),
+                  ),
+                );
+              const hit = s("circle", {
+                cx: X(Math.max(it.v, o.min)) + (off ? 8 : 0),
+                cy: y,
+                r: 12,
+                fill: "transparent",
+                tabindex: 0,
+                "aria-label": `${r.label}, ${M[it.m].name}: ${o.fmtVal(it.v)}`,
+              });
+              hover(hit, () => ({
+                title: r.label,
+                rows: [
+                  { color: c, value: o.fmtVal(it.v), name: M[it.m].name },
+                  {
+                    color: null,
+                    value: `${o.fmtVal(it.lo)} – ${o.fmtVal(it.hi)}`,
+                    name: "interval kepercayaan 95%",
+                  },
+                ],
+              }));
+              svg.append(hit);
+            });
+          });
+          el.replaceChildren(svg);
+        });
+      }
+
+      /* batang horizontal dari nol */
+      function barChart(el, o) {
+        mount(el, () => {
+          const W = el.clientWidth;
+          if (!W) return;
+          const barH = o.barH || 20,
+            gap = o.gap || 14,
+            padT = 6,
+            axH = 26,
+            labW = o.labW || (W < 470 ? 104 : 140),
+            right = 64;
+          const H = padT + o.rows.length * (barH + gap) + axH - gap / 2;
+          const x0 = labW,
+            x1 = W - right;
+          const nt = niceTicks(
+            0,
+            Math.max(...o.rows.map((r) => r.v)) * 1.05,
+            4,
+          );
+          const X = (v) => x0 + (v / nt.max) * (x1 - x0);
+          const svg = s("svg", {
+            width: W,
+            height: H,
+            role: "img",
+            "aria-label": o.aria,
+          });
+          for (const t of nt.ticks) {
+            svg.append(
+              s("line", {
+                x1: X(t),
+                x2: X(t),
+                y1: padT,
+                y2: H - axH,
+                stroke: "var(--grid)",
+              }),
+            );
+            svg.append(
+              s(
+                "text",
+                {
+                  x: X(t),
+                  y: H - axH + 16,
+                  class: "t",
+                  "text-anchor": "middle",
+                },
+                String(t).replace(".", ","),
+              ),
+            );
+          }
+          svg.append(
+            s("line", {
+              x1: x0,
+              x2: x0,
+              y1: padT,
+              y2: H - axH,
+              stroke: "var(--axis)",
+            }),
+          );
+          const best = Math.min(...o.rows.map((r) => r.v));
+          o.rows.forEach((r, i) => {
+            const y = padT + i * (barH + gap) + gap / 2,
+              w = Math.max(2, X(r.v) - x0),
+              rad = Math.min(4, w);
+            svg.append(
+              markerEl(SHAPES[r.m], 10, y + barH / 2, 5, COLORS[r.m], false),
+            );
+            svg.append(
+              s(
+                "text",
+                { x: 24, y: y + barH / 2 + 4, class: "tl" },
+                r.label || M[r.m].short,
+              ),
+            );
+            const path = s("path", {
+              d: `M${x0},${y} h${w - rad} a${rad},${rad} 0 0 1 ${rad},${rad} v${barH - 2 * rad} a${rad},${rad} 0 0 1 ${-rad},${rad} h${-(w - rad)} z`,
+              fill: COLORS[r.m],
+            });
+            svg.append(path);
+            svg.append(
+              s(
+                "text",
+                {
+                  x: x0 + w + 8,
+                  y: y + barH / 2 + 4,
+                  class: r.v === best ? "tv" : "tl",
+                },
+                o.fmt(r.v),
+              ),
+            );
+            const hit = s("rect", {
+              x: 0,
+              y: y - gap / 2,
+              width: W,
+              height: barH + gap,
+              fill: "transparent",
+              tabindex: 0,
+              "aria-label": `${M[r.m].name}: ${o.fmt(r.v)}`,
+            });
+            hover(hit, () => ({
+              title: o.title,
+              rows: [
+                {
+                  color: COLORS[r.m],
+                  value: o.fmt(r.v),
+                  name:
+                    M[r.m].name +
+                    (r.label ? " · " + r.label.split(" · ")[1] : ""),
+                },
+              ].concat(r.extra || []),
+            }));
+            svg.append(hit);
+          });
+          el.replaceChildren(svg);
+        });
+      }
+
+      /* garis per epoch dengan crosshair */
+      function lineChart(el, o) {
+        let idx = null;
+        mount(el, () => {
+          const W = el.clientWidth;
+          if (!W) return;
+          const H = o.height || 240,
+            m = { l: 46, r: W < 520 ? 104 : 136, t: 18, b: 32 };
+          const x0 = m.l,
+            x1 = W - m.r,
+            y0 = m.t,
+            y1 = H - m.b;
+          const xMax = Math.max(...o.series.map((s_) => s_.pts.length));
+          const X = (i) => x0 + ((i - 1) / (xMax - 1)) * (x1 - x0);
+          const Y = (v) =>
+            y1 - ((v - o.y.min) / (o.y.max - o.y.min)) * (y1 - y0);
+          const svg = s("svg", {
+            width: W,
+            height: H,
+            role: "img",
+            "aria-label": o.aria,
+            tabindex: 0,
+          });
+          for (const t of o.y.ticks) {
+            svg.append(
+              s("line", {
+                x1: x0,
+                x2: x1,
+                y1: Y(t),
+                y2: Y(t),
+                stroke: "var(--grid)",
+              }),
+            );
+            svg.append(
+              s(
+                "text",
+                { x: x0 - 8, y: Y(t) + 4, class: "t", "text-anchor": "end" },
+                o.fmt(t),
+              ),
+            );
+          }
+          svg.append(
+            s("line", {
+              x1: x0,
+              x2: x1,
+              y1: y1,
+              y2: y1,
+              stroke: "var(--axis)",
+            }),
+          );
+          const step = xMax > 30 ? 10 : 5;
+          for (let i = step; i <= xMax; i += step)
+            svg.append(
+              s(
+                "text",
+                { x: X(i), y: y1 + 16, class: "t", "text-anchor": "middle" },
+                String(i),
+              ),
+            );
+          svg.append(
+            s(
+              "text",
+              { x: x1, y: y1 + 28, class: "t", "text-anchor": "end" },
+              "epoch",
+            ),
+          );
+          if (o.stageAt && o.stageAt < xMax) {
+            const sx = X(o.stageAt + 0.5);
+            svg.append(
+              s("line", {
+                x1: sx,
+                x2: sx,
+                y1: y0,
+                y2: y1,
+                stroke: "var(--axis)",
+              }),
+            );
+            svg.append(
+              s("text", { x: sx + 4, y: y0 - 4, class: "t" }, "fine-tuning →"),
+            );
+          }
+          for (const sr of o.series) {
+            const d = sr.pts
+              .map((v, i) => `${i ? "L" : "M"}${X(i + 1)},${Y(v)}`)
+              .join("");
+            svg.append(
+              s("path", {
+                d,
+                fill: "none",
+                stroke: sr.color,
+                "stroke-width": 2,
+                "stroke-linejoin": "round",
+                "stroke-linecap": "round",
+              }),
+            );
+          }
+          for (const sr of o.series) {
+            if (sr.best)
+              svg.append(
+                markerEl(
+                  sr.shape,
+                  X(sr.best),
+                  Y(sr.pts[sr.best - 1]),
+                  6,
+                  sr.color,
+                ),
+              );
+            else
+              svg.append(
+                markerEl(
+                  sr.shape,
+                  X(sr.pts.length),
+                  Y(sr.pts.at(-1)),
+                  4.5,
+                  sr.color,
+                ),
+              );
+          }
+          // label langsung di ujung garis, dengan penghindaran tabrakan
+          const lab = o.series
+            .map((sr) => ({ sr, y: Y(sr.pts.at(-1)) }))
+            .sort((a, b) => a.y - b.y);
+          for (let i = 1; i < lab.length; i++)
+            if (lab[i].y - lab[i - 1].y < 15) lab[i].y = lab[i - 1].y + 15;
+          for (const l of lab) {
+            svg.append(
+              markerEl(l.sr.shape, x1 + 16, l.y, 4.5, l.sr.color, false),
+            );
+            svg.append(
+              s("text", { x: x1 + 26, y: l.y + 4, class: "tl" }, l.sr.label),
+            );
+          }
+          // crosshair
+          const cross = s("line", {
+            y1: y0,
+            y2: y1,
+            stroke: "var(--ink-2)",
+            "stroke-width": 1,
+            visibility: "hidden",
+          });
+          const dots = o.series.map((sr) =>
+            markerEl(sr.shape, 0, 0, 4.5, sr.color),
+          );
+          dots.forEach((d) => d.setAttribute("visibility", "hidden"));
+          svg.append(cross, ...dots);
+          const overlay = s("rect", {
+            x: x0 - 8,
+            y: y0 - 6,
+            width: x1 - x0 + 16,
+            height: y1 - y0 + 12,
+            fill: "transparent",
+          });
+          svg.append(overlay);
+          const at = (i, cx, cy) => {
+            idx = Math.max(1, Math.min(xMax, i));
+            cross.setAttribute("x1", X(idx));
+            cross.setAttribute("x2", X(idx));
+            cross.setAttribute("visibility", "visible");
+            const rows = [];
+            o.series.forEach((sr, k) => {
+              const v = sr.pts[idx - 1],
+                d = dots[k];
+              if (v == null) {
+                d.setAttribute("visibility", "hidden");
+                return;
+              }
+              const t =
+                d.tagName === "circle" ? { cx: X(idx), cy: Y(v) } : null;
+              d.remove();
+              dots[k] = markerEl(sr.shape, X(idx), Y(v), 4.5, sr.color);
+              svg.insertBefore(dots[k], overlay);
+              rows.push({
+                color: sr.color,
+                value: o.fmt(v),
+                name: sr.label + (sr.best === idx ? " — epoch terpilih" : ""),
+              });
+            });
+            showTip(cx, cy, { title: `Epoch ${idx}`, rows });
+          };
+          const toIdx = (clientX) => {
+            const r = svg.getBoundingClientRect();
+            return (
+              Math.round(((clientX - r.left - x0) / (x1 - x0)) * (xMax - 1)) + 1
+            );
+          };
+          overlay.addEventListener("pointermove", (e) =>
+            at(toIdx(e.clientX), e.clientX, e.clientY),
+          );
+          overlay.addEventListener("pointerleave", () => {
+            cross.setAttribute("visibility", "hidden");
+            dots.forEach((d) => d.setAttribute("visibility", "hidden"));
+            hideTip();
+          });
+          svg.addEventListener("keydown", (e) => {
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+            e.preventDefault();
+            const r = svg.getBoundingClientRect();
+            const n =
+              (idx == null ? (e.key === "ArrowRight" ? 0 : xMax + 1) : idx) +
+              (e.key === "ArrowRight" ? 1 : -1);
+            const k = Math.max(1, Math.min(xMax, n));
+            at(k, r.left + X(k), r.top + y0);
+          });
+          svg.addEventListener("blur", () => {
+            cross.setAttribute("visibility", "hidden");
+            dots.forEach((d) => d.setAttribute("visibility", "hidden"));
+            hideTip();
+          });
+          el.replaceChildren(svg);
+        });
+      }
+
+      /* ---------- card + table view ---------- */
+      function tableEl(t) {
+        const thead = h(
+          "thead",
+          {},
+          h(
+            "tr",
+            {},
+            t.head.map((x) => h("th", { text: x })),
+          ),
+        );
+        const tbody = h(
+          "tbody",
+          {},
+          t.rows.map((r) =>
+            h(
+              "tr",
+              {},
+              r.map((c) => {
+                if (c && typeof c === "object" && "mk" in c)
+                  return h("td", {}, [
+                    h("span", { class: "mk" }, markerSvg(c.mk)),
+                    c.text,
+                  ]);
+                return h("td", { text: c });
+              }),
+            ),
+          ),
+        );
+        return h("div", { class: "tw" }, h("table", {}, [thead, tbody]));
+      }
+      function card(title, sub, drawFn, tbl, cls = "", foot = "") {
+        const chart = h("div", { class: "chart" });
+        drawFn(chart);
+        const tv = tableEl(tbl);
+        tv.hidden = true;
+        const btn = h("button", {
+          class: "ghost",
+          type: "button",
+          "aria-pressed": "false",
+          text: "Tabel",
+        });
+        btn.addEventListener("click", () => {
+          const on = btn.getAttribute("aria-pressed") !== "true";
+          btn.setAttribute("aria-pressed", on);
+          tv.hidden = !on;
+          chart.hidden = on;
+        });
+        return h("section", { class: "card " + cls }, [
+          h("div", { class: "card-h" }, [
+            h("div", {}, [
+              h("h3", { text: title }),
+              h("p", { class: "sub", text: sub }),
+            ]),
+            btn,
+          ]),
+          chart,
+          tv,
+          foot ? h("p", { class: "foot", text: foot }) : null,
+        ]);
+      }
+      const F = (m) => m.formats[FORMAT];
+      const mname = (i) => ({ mk: i, text: M[i].name });
+
+      /* ---------- section 1: perbandingan ---------- */
+      function buildKpis() {
+        const pick = (fn, dir) =>
+          M.map((m, i) => ({ i, v: fn(F(m)) })).reduce((a, b) =>
+            (dir === "max" ? b.v > a.v : b.v < a.v) ? b : a,
+          );
+        const items = [
+          {
+            k: "Akurasi tertinggi",
+            pk: pick((f) => f.accuracy, "max"),
+            fmt: (v) => pct(v),
+            sub: (i) =>
+              `CI 95%: ${pct(F(M[i]).accuracy_ci95_low)} – ${pct(F(M[i]).accuracy_ci95_high)}`,
+          },
+          {
+            k: "Hama terlewat paling rendah",
+            pk: pick((f) => f.pest_missed_as_negative_rate, "min"),
+            fmt: (v) => pct(v),
+            sub: (i) =>
+              `CI 95%: ${pct(F(M[i]).pest_missed_as_negative_rate_ci95_low)} – ${pct(F(M[i]).pest_missed_as_negative_rate_ci95_high)}`,
+          },
+          {
+            k: "Ukuran file terkecil",
+            pk: pick((f) => f.file_size_mb, "min"),
+            fmt: (v) => num(v, 1) + " MB",
+            sub: (i) =>
+              `${(M[i].params / 1e6).toFixed(2).replace(".", ",")} jt parameter`,
+          },
+          {
+            k: "Inferensi tercepat (median)",
+            pk: pick((f) => f.latency_ms_median, "min"),
+            fmt: fmtMs,
+            sub: (i) =>
+              `p95 ${fmtMs(F(M[i]).latency_ms_p95)} · ${devOf(FORMAT)}, tanpa preprocessing`,
+          },
+        ];
+        document
+          .getElementById("kpis")
+          .replaceChildren(
+            ...items.map((t) =>
+              h("div", { class: "tile" }, [
+                h("div", { class: "k", text: t.k }),
+                h("div", { class: "v", text: t.fmt(t.pk.v) }),
+                h("div", { class: "who" }, [
+                  markerSvg(t.pk.i),
+                  h("span", { text: M[t.pk.i].name }),
+                ]),
+                h("div", { class: "ci", text: t.sub(t.pk.i) }),
+              ]),
+            ),
+          );
+      }
+
+      function buildComparison() {
+        document.getElementById("cmpLead").textContent =
+          `Format: ${FMT_NAME[FORMAT]}. Titik = nilai pada test set; garis tipis = interval kepercayaan 95% (bootstrap, ${ENV.bootstrap_samples ?? "—"} resampel). Interval yang saling tumpang tindih berarti selisihnya belum tentu bermakna.`;
+        const rows = [];
+        const ci = (f, k) => [f[k], f[k + "_ci95_low"], f[k + "_ci95_high"]];
+        const mk = (label, key) => ({
+          label,
+          items: M.map((m, i) => {
+            const [v, lo, hi] = ci(F(m), key);
+            return { m: i, v, lo, hi };
+          }),
+        });
+        const tbl = (rowsDef, fmt) => ({
+          head: ["Metrik", "Model", "Nilai", "CI 95% bawah", "CI 95% atas"],
+          rows: rowsDef.flatMap((r) =>
+            r.items.map((it) => [
+              r.label,
+              mname(it.m),
+              fmt(it.v),
+              fmt(it.lo),
+              fmt(it.hi),
+            ]),
+          ),
+        });
+
+        const accRows = [mk("Akurasi", "accuracy"), mk("Macro-F1", "macro_f1")];
+        const axis = (rows) => {
+          const lo = Math.min(...rows.flatMap((r) => r.items.map((i) => i.lo)));
+          const mn = Math.max(0, Math.floor((lo - 1e-9) * 20) / 20),
+            st = 1 - mn > 0.3 ? 0.1 : 0.05,
+            t = [];
+          for (let v = mn; v < 1 - 1e-9; v += st) t.push(+v.toFixed(2));
+          t.push(1);
+          return { min: t[0], ticks: t };
+        };
+        const accA = axis(accRows),
+          accO = {
+            rows: accRows,
+            min: accA.min,
+            max: 1,
+            ticks: accA.ticks,
+            fmtTick: (v) => pct(v, 0),
+            fmtVal: (v) => pct(v),
+            best: "max",
+            aria: "Akurasi dan macro-F1 tiap model dengan interval kepercayaan",
+          };
+
+        const errRows = [
+          mk(
+            "Bukan hama terdeteksi sebagai hama",
+            "negative_false_positive_rate",
+          ),
+          mk(
+            "Hama terlewat (dikira bukan hama)",
+            "pest_missed_as_negative_rate",
+          ),
+        ];
+        const emax = Math.max(
+          ...errRows.flatMap((r) => r.items.map((i) => i.hi)),
+        );
+        const en = niceTicks(0, emax, 4);
+        const errO = {
+          rows: errRows,
+          min: 0,
+          max: en.max,
+          ticks: en.ticks,
+          fmtTick: (v) => pct(v, 0),
+          fmtVal: (v) => pct(v),
+          best: "min",
+          aria: "Tingkat kesalahan penting tiap model; makin rendah makin baik",
+        };
+
+        const recRows = CLS.map((c) => mk(CLS_NAME[c], "recall_" + c));
+        const recA = axis(recRows),
+          recO = {
+            rows: recRows,
+            min: recA.min,
+            max: 1,
+            ticks: recA.ticks,
+            fmtTick: (v) => pct(v, 0),
+            fmtVal: (v) => pct(v),
+            best: "max",
+            aria: "Recall per kelas tiap model dengan interval kepercayaan",
+          };
+
+        const sizeRows = M.map((m, i) => ({
+          m: i,
+          v: F(m).file_size_mb,
+          extra: [
+            {
+              color: null,
+              value: (m.params / 1e6).toFixed(2).replace(".", ",") + " jt",
+              name: "parameter",
+            },
+          ],
+        }));
+        const latRows = M.map((m, i) => ({
+          m: i,
+          v: F(m).latency_ms_median,
+          extra: [
+            { color: null, value: fmtMs(F(m).latency_ms_p95), name: "p95" },
+          ],
+        }));
+
+        const cards = [
+          card(
+            "Akurasi dan macro-F1",
+            `Sumbu mulai dari ${pct(accA.min, 0)} agar selisih terbaca. Lebih tinggi lebih baik.`,
+            (el) => rangeChart(el, accO),
+            tbl(accRows, (v) => pct(v)),
+          ),
+          card(
+            "Kesalahan yang paling berarti",
+            "Lebih rendah lebih baik. Sumbu mulai dari 0%.",
+            (el) => rangeChart(el, errO),
+            tbl(errRows, (v) => pct(v)),
+            "",
+            'Hama terlewat = hama yang diklasifikasikan sebagai "bukan hama" (petani tidak diperingatkan).',
+          ),
+          card(
+            "Recall per kelas",
+            `Berapa persen sampel tiap kelas yang dikenali benar. Sumbu mulai dari ${pct(recA.min, 0)}.`,
+            (el) => rangeChart(el, recO),
+            tbl(recRows, (v) => pct(v)),
+            "span",
+          ),
+          card(
+            "Ukuran file model",
+            `${FMT_NAME[FORMAT]}, dalam MB. Lebih kecil lebih baik.`,
+            (el) =>
+              barChart(el, {
+                rows: sizeRows,
+                fmt: (v) => num(v, 1) + " MB",
+                title: "Ukuran file",
+                aria: "Ukuran file model",
+              }),
+            {
+              head: ["Model", "Ukuran (MB)", "Parameter"],
+              rows: M.map((m, i) => [
+                mname(i),
+                num(F(m).file_size_mb, 2),
+                m.params.toLocaleString("id-ID"),
+              ]),
+            },
+          ),
+          card(
+            "Latensi inferensi",
+            `Median per gambar, ${FMT_NAME[FORMAT]}, dalam milidetik. Lebih rendah lebih baik.`,
+            (el) =>
+              barChart(el, {
+                rows: latRows,
+                fmt: fmtMs,
+                title: "Latensi median",
+                aria: "Latensi inferensi median",
+              }),
+            {
+              head: ["Model", "Median (ms)", "Rata-rata (ms)", "p95 (ms)"],
+              rows: M.map((m, i) => [
+                mname(i),
+                num(F(m).latency_ms_median, 2),
+                num(F(m).latency_ms_mean, 2),
+                num(F(m).latency_ms_p95, 2),
+              ]),
+            },
+            "",
+            `Diukur di ${devOf(FORMAT)} (${machineName()}) dengan runtime Python, tanpa preprocessing; bukan prediksi kecepatan di HP Android.`,
+          ),
+        ];
+        document.getElementById("cmp").replaceChildren(...cards);
+      }
+
+      /* ---------- section 2: training ---------- */
+      function highLossNote() {
+        if (M.length < 2) return "";
+        const first = M.map((m) => m.history.val_loss[0]),
+          srt = [...first].sort((a, b) => a - b),
+          med = srt[Math.floor(srt.length / 2)];
+        const hi = M.filter((m, i) => first[i] > 2 * med);
+        return hi.length
+          ? `Loss awal ${hi.map((m) => m.short).join(", ")} jauh lebih tinggi daripada model lain; bandingkan bentuk kurva dan nilai pada epoch terpilih, bukan skala awalnya.`
+          : "";
+      }
+      function buildTraining() {
+        const ser = (key, extra = {}) =>
+          M.map((m, i) => ({
+            label: m.short,
+            color: COLORS[i],
+            shape: SHAPES[i],
+            pts: m.history[key],
+            best: m.best_epoch,
+            ...extra,
+          }));
+        const lossMax = Math.max(...M.flatMap((m) => m.history.val_loss));
+        const ly = niceTicks(0, lossMax, 4);
+        const f1Min = Math.min(...M.flatMap((m) => m.history.val_macro_f1));
+        const fy = niceTicks(Math.floor(f1Min * 20) / 20, 1, 4);
+        const hist = (key) => ({
+          head: ["Epoch", ...M.map((m) => m.short)],
+          rows: Array.from(
+            { length: Math.max(...M.map((m) => m.epochs)) },
+            (_, e) => [
+              String(e + 1),
+              ...M.map((m) =>
+                m.history[key][e] == null ? "–" : num(m.history[key][e], 4),
+              ),
+            ],
+          ),
+        });
+        const cards = [
+          card(
+            "Val loss per epoch",
+            "Lebih rendah lebih baik. Garis vertikal = awal fine-tuning (tahap 2; berbeda tiap model).",
+            (el) =>
+              lineChart(el, {
+                series: ser("val_loss"),
+                y: ly,
+                fmt: (v) => num(v, 2),
+                aria: `Val loss per epoch untuk ${M.length} model`,
+              }),
+            hist("val_loss"),
+            "",
+            highLossNote(),
+          ),
+          card(
+            "Val macro-F1 per epoch",
+            "Lebih tinggi lebih baik. Titik besar = epoch yang dipilih sebagai checkpoint.",
+            (el) =>
+              lineChart(el, {
+                series: ser("val_macro_f1"),
+                y: fy,
+                fmt: (v) => pct(v, 0),
+                aria: `Val macro-F1 per epoch untuk ${M.length} model`,
+              }),
+            hist("val_macro_f1"),
+          ),
+          card(
+            "Ringkasan training",
+            "Dari training_summary.json dan training_history.csv.",
+            (el) => el.replaceChildren(),
+            {
+              head: [
+                "Model",
+                "Parameter",
+                "Epoch total",
+                "Tahap 1 + 2",
+                "Epoch terpilih",
+                "Val macro-F1",
+                "Val loss",
+                "Train acc akhir",
+                "Val acc akhir",
+              ],
+              rows: M.map((m, i) => [
+                mname(i),
+                m.params.toLocaleString("id-ID"),
+                String(m.epochs),
+                `${m.stage1_epochs} + ${m.epochs - m.stage1_epochs}`,
+                String(m.best_epoch),
+                pct(m.val.f1),
+                num(m.val.loss, 3),
+                pct(m.history.train_accuracy.at(-1)),
+                pct(m.history.val_accuracy.at(-1)),
+              ]),
+            },
+            "span",
+          ),
+        ];
+        // kartu ringkasan langsung berupa tabel
+        const last = cards[2];
+        last.querySelector(".chart").hidden = true;
+        last.querySelector(".tw").hidden = false;
+        last.querySelector("button").remove();
+        document.getElementById("trn").replaceChildren(...cards);
+      }
+
+      /* ---------- section 3: detail ---------- */
+      function buildTabs() {
+        const tabs = document.getElementById("tabs");
+        tabs.replaceChildren(
+          ...M.map((m, i) => {
+            const b = h(
+              "button",
+              {
+                type: "button",
+                role: "tab",
+                "aria-selected": String(i === SEL),
+              },
+              [markerSvg(i), m.name],
+            );
+            b.addEventListener("click", () => {
+              SEL = i;
+              buildTabs();
+              buildDetail();
+            });
+            return b;
+          }),
+        );
+      }
+      function buildDetail() {
+        const m = M[SEL],
+          i = SEL,
+          f = m.formats[PRIMARY];
+        // confusion matrix
+        const cm = h("table", {
+          class: "cm",
+          "aria-label": "Confusion matrix " + m.name,
+        });
+        cm.append(
+          h(
+            "thead",
+            {},
+            h("tr", {}, [
+              h("th"),
+              ...CLS.map((c) => h("th", { text: CLS_NAME[c] })),
+            ]),
+          ),
+        );
+        const body = h("tbody");
+        m.confusion.forEach((row, r) => {
+          const tot = row.reduce((a, b) => a + b, 0);
+          body.append(
+            h("tr", {}, [
+              h("th", { class: "rowh", text: CLS_NAME[CLS[r]] }),
+              ...row.map((v, c) => {
+                const p = v / tot;
+                const cell = h(
+                  "div",
+                  {
+                    class:
+                      "c" + (p > 0.45 ? " hi" : "") + (r === c ? " diag" : ""),
+                    tabindex: 0,
+                    style: `background: color-mix(in oklab, var(--seq-hi) ${(p * 100).toFixed(1)}%, var(--surface-1))`,
+                    "aria-label": `Aktual ${CLS_NAME[CLS[r]]}, prediksi ${CLS_NAME[CLS[c]]}: ${v} sampel`,
+                  },
+                  [h("b", { text: String(v) }), h("i", { text: pct(p, 0) })],
+                );
+                hover(cell, () => ({
+                  title: `Aktual: ${CLS_NAME[CLS[r]]}`,
+                  rows: [
+                    {
+                      color: null,
+                      value: `${v} sampel (${pct(p)})`,
+                      name: `diprediksi ${CLS_NAME[CLS[c]]}`,
+                    },
+                  ],
+                }));
+                return h("td", {}, cell);
+              }),
+            ]),
+          );
+        });
+        cm.append(body);
+        const cmCard = h("section", { class: "card" }, [
+          h("h3", { text: "Confusion matrix" }),
+          h("p", {
+            class: "sub",
+            text: "Baris = kelas aktual, kolom = prediksi. Warna = persen dari baris; kotak tebal = benar.",
+          }),
+          h("div", {
+            class: "axlab",
+            style: "margin:10px 0 2px",
+            text: "Prediksi →",
+          }),
+          h("div", { class: "tw" }, cm),
+        ]);
+
+        const repRows = CLS.map((c) => [
+          CLS_NAME[c],
+          pct(m.report[c].precision),
+          pct(m.report[c].recall),
+          pct(m.report[c]["f1-score"]),
+          String(m.report[c].support),
+        ]);
+        repRows.push([
+          "Rata-rata makro",
+          pct(m.report["macro avg"].precision),
+          pct(m.report["macro avg"].recall),
+          pct(m.report["macro avg"]["f1-score"]),
+          String(m.report["macro avg"].support),
+        ]);
+        const repCard = h("section", { class: "card" }, [
+          h("h3", { text: "Laporan klasifikasi per kelas" }),
+          h("p", {
+            class: "sub",
+            text: "Precision = dari yang diprediksi kelas ini, berapa yang benar. Recall = dari yang sebenarnya kelas ini, berapa yang ketemu.",
+          }),
+          tableEl({
+            head: ["Kelas", "Precision", "Recall", "F1", "Sampel"],
+            rows: repRows,
+          }),
+        ]);
+
+        const dl = (k, v) =>
+          h("div", {}, [h("dt", { text: k }), h("dd", { text: v })]);
+        const calCard = h("section", { class: "card" }, [
+          h("h3", { text: "Kalibrasi dan ambang confidence" }),
+          h("p", {
+            class: "sub",
+            text: "Temperature dan ambang dipilih pada validasi saja; angka di bawah adalah hasil pada test.",
+          }),
+          h("dl", { class: "defs", style: "margin-top:10px" }, [
+            dl("Temperature (T)", num(f.calibration_temperature, 2)),
+            dl("Ambang confidence", num(f.confidence_threshold, 3)),
+            dl(
+              "ECE sebelum → sesudah",
+              `${num(f.ece_uncalibrated, 3)} → ${num(f.ece_calibrated, 3)}`,
+            ),
+            dl(
+              "NLL sebelum → sesudah",
+              `${num(f.nll_uncalibrated, 3)} → ${num(f.nll_calibrated, 3)}`,
+            ),
+            dl("Cakupan di ambang", pct(f.coverage)),
+            dl("Akurasi selektif", pct(f.selective_accuracy)),
+            dl("Hama ditolak ambang", pct(f.pest_rejected_rate)),
+          ]),
+        ]);
+
+        const curve = (title, kt, kv, fmt, ymin, label) => {
+          const vals = [...m.history[kt], ...m.history[kv]];
+          const yy = niceTicks(
+            ymin ?? 0,
+            Math.max(...vals) * (ymin == null ? 1.02 : 1),
+            4,
+          );
+          return card(
+            title,
+            "Train (abu-abu) dibanding validasi (warna model).",
+            (el) =>
+              lineChart(el, {
+                height: 220,
+                y: yy,
+                fmt,
+                aria: title + " " + m.name,
+                stageAt: m.stage1_epochs,
+                series: [
+                  {
+                    label: "Train",
+                    color: "var(--ink-2)",
+                    shape: "square",
+                    pts: m.history[kt],
+                  },
+                  {
+                    label: "Validasi",
+                    color: COLORS[i],
+                    shape: SHAPES[i],
+                    pts: m.history[kv],
+                    best: m.best_epoch,
+                  },
+                ],
+              }),
+            {
+              head: ["Epoch", "Train", "Validasi"],
+              rows: m.history[kt].map((v, e) => [
+                String(e + 1),
+                label(v),
+                label(m.history[kv][e]),
+              ]),
+            },
+          );
+        };
+        const lossC = curve(
+          "Loss: train vs validasi",
+          "train_loss",
+          "val_loss",
+          (v) => num(v, 2),
+          null,
+          (v) => num(v, 4),
+        );
+        const accC = curve(
+          "Akurasi: train vs validasi",
+          "train_accuracy",
+          "val_accuracy",
+          (v) => pct(v, 0),
+          0.8,
+          (v) => pct(v),
+        );
+        document
+          .getElementById("detail")
+          .replaceChildren(
+            h("div", { class: "detail" }, [
+              cmCard,
+              h("div", { style: "display:grid;gap:12px;align-content:start" }, [
+                repCard,
+                calCard,
+              ]),
+            ]),
+            h("div", { style: "height:12px" }),
+            h("div", { class: "detail" }, [lossC, accC]),
+          );
+      }
+
+      /* ---------- section 4: ekspor ---------- */
+      function buildExport() {
+        const sec = document.getElementById("expSec");
+        if (!M.every((m) => m.export)) {
+          sec.hidden = true;
+          return;
+        }
+        sec.hidden = false;
+        const kb = (b) => num(b / 1048576, 2) + " MB";
+        const sci = (v) =>
+          v
+            .toExponential(1)
+            .replace(".", ",")
+            .replace("e-", "×10⁻")
+            .replace(/⁻(\d)/, (_, d) => "⁻" + "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
+        const FN = {
+          pth: "PyTorch (ms)",
+          onnx: "ONNX Runtime (ms)",
+          tflite: "TFLite / LiteRT (ms)",
+        };
+        const lat = (f) => (m) => num(m.formats[f].latency_ms_median, 2);
+        const parity = {
+          head: [
+            "Model",
+            "ONNX",
+            "Δ maks. ke PyTorch",
+            "TFLite",
+            "Δ maks. ke ONNX",
+            "Layout",
+            "Argmax = PyTorch (ONNX / TFLite)",
+            "Akurasi test",
+          ],
+          rows: M.map((m, i) => [
+            mname(i),
+            kb(m.export.onnx.size_bytes),
+            sci(m.export.onnx.max_abs_difference),
+            kb(m.export.tflite.size_bytes),
+            sci(m.export.tflite.max_abs_difference),
+            m.export.tflite.layout,
+            `${pct(m.export.parity.onnx.argmax_agreement, 0)} / ${pct(m.export.parity.tflite.argmax_agreement, 0)}`,
+            D.formats.every(
+              (k) => m.formats[k].accuracy === m.formats[D.formats[0]].accuracy,
+            )
+              ? pct(m.formats[D.formats[0]].accuracy)
+              : "berbeda!",
+          ]),
+        };
+        const latT = {
+          head: ["Model", ...D.formats.map((f) => FN[f])],
+          rows: M.map((m, i) => [mname(i), ...D.formats.map((f) => lat(f)(m))]),
+        };
+        document
+          .getElementById("exp")
+          .replaceChildren(
+            h("section", { class: "card span" }, [
+              h("h3", { text: "Parity antar format" }),
+              h("p", {
+                class: "sub",
+                text: `Toleransi selisih output: ${M[0].export.tflite.parity_tolerance}. Akurasi test sama untuk ${D.formats.map((f) => "." + f).join(", ")}; "berbeda!" akan muncul bila tidak.`,
+              }),
+              tableEl(parity),
+            ]),
+            h("section", { class: "card span" }, [
+              h("h3", { text: "Latensi median per format" }),
+              h("p", {
+                class: "sub",
+                text: `${D.formats.length} format memakai runtime berbeda (${D.formats.map((f) => f + ": " + devOf(f)).join("; ")}) di mesin yang sama, jadi angka antar kolom tidak sebanding sebagai prediksi performa di HP.`,
+              }),
+              tableEl(latT),
+            ]),
+          );
+      }
+
+      /* ---------- section 5: presisi ---------- */
+      function int16Note(P, get, dev) {
+        const pairs = M.map((m) => [
+          get(m.id, "fp32"),
+          get(m.id, "int16"),
+        ]).filter(([a, b]) => a && b);
+        const slower =
+          pairs.length &&
+          pairs.every(([a, b]) => b.latency_ms_median > a.latency_ms_median);
+        return (
+          (slower
+            ? `int16 lebih lambat daripada fp32 di ${dev} pada semua model; penyebab pastinya belum diverifikasi. `
+            : "") + "Ukur di HP target (CPU, GPU, NNAPI) sebelum menyimpulkan."
+        );
+      }
+      function buildPrecision() {
+        const P = D.precisions || [];
+        const sec = document.getElementById("precSec");
+        if (!P.length) {
+          sec.hidden = true;
+          return;
+        }
+        sec.hidden = false;
+        const order = ["fp32", "fp16", "int8", "int16"];
+        const PN = { fp32: "fp32", fp16: "fp16", int8: "int8", int16: "int16" };
+        const mi = (id) => M.findIndex((m) => m.id === id);
+        const get = (arch, pr) =>
+          P.find((r) => r.arch === arch && r.precision === pr);
+        const precDev =
+          [...new Set(P.map((r) => r.eval_device).filter(Boolean))].join(
+            " / ",
+          ) || "CPU";
+        const precs = order.filter((pr) => P.some((r) => r.precision === pr));
+        document.getElementById("precLead").textContent =
+          `File ONNX yang dipakai untuk uji di mobile. Semua varian berinput dan beroutput float32 (normalisasi di dalam model), dievaluasi pada test set yang sama dengan ONNX Runtime di ${precDev}. Bagian ini tidak terpengaruh filter format. Int32 tidak dibuat: ONNX tidak punya kuantisasi int32 untuk bobot atau aktivasi. Satu varian int8 per model; metode pembuatannya tertera di keterangan tabel. Pilihan antar-metode didasarkan pada akurasi validasi, bukan test.`;
+        const accRows = precs.map((pr) => ({
+          label: PN[pr],
+          items: M.flatMap((m, i) => {
+            const r = get(m.id, pr);
+            return r
+              ? [
+                  {
+                    m: i,
+                    v: r.accuracy,
+                    lo: r.accuracy_ci95_low,
+                    hi: r.accuracy_ci95_high,
+                  },
+                ]
+              : [];
+          }),
+        }));
+        const okLows = precs.flatMap((pr) =>
+          M.flatMap((m) => {
+            const r = get(m.id, pr),
+              b = get(m.id, "fp32");
+            return r && (!b || r.accuracy >= b.accuracy - 0.1)
+              ? [r.accuracy_ci95_low]
+              : [];
+          }),
+        );
+        const pMin = Math.max(
+            0,
+            Math.floor((Math.min(...okLows) - 1e-9) * 20) / 20,
+          ),
+          pStep = 1 - pMin > 0.3 ? 0.1 : 0.05,
+          pTicks = [];
+        for (let v = pMin; v < 1 - 1e-9; v += pStep) pTicks.push(+v.toFixed(2));
+        pTicks.push(1);
+        const accO = {
+          rows: accRows,
+          lanes: M.length,
+          min: pMin,
+          max: 1,
+          ticks: pTicks,
+          fmtTick: (v) => pct(v, 0),
+          fmtVal: (v) => pct(v),
+          best: "max",
+          aria: "Akurasi per presisi dan model dengan interval kepercayaan",
+        };
+        const bars = (fn) =>
+          M.flatMap((m, i) =>
+            precs.flatMap((pr) => {
+              const r = get(m.id, pr);
+              return r
+                ? [
+                    {
+                      m: i,
+                      label: `${m.short} · ${PN[pr]}`,
+                      v: fn(r),
+                      extra: [
+                        {
+                          color: null,
+                          value: pct(r.accuracy),
+                          name: "akurasi",
+                        },
+                      ],
+                    },
+                  ]
+                : [];
+            }),
+          );
+        const barO = (fmt, title, aria) => ({
+          rows: bars((r) =>
+            title === "Ukuran file" ? r.size_mb : r.latency_ms_median,
+          ),
+          fmt,
+          title,
+          aria,
+          labW: 190,
+          barH: 11,
+          gap: 5,
+        });
+        const sizeO = barO(
+          (v) => num(v, 2) + " MB",
+          "Ukuran file",
+          "Ukuran file tiap model dan presisi",
+        );
+        const latO = barO(
+          fmtMs,
+          "Latensi median",
+          "Latensi median tiap model dan presisi",
+        );
+        const agree = (r) =>
+          r.argmax_agreement_vs_fp32 == null || r.precision === "fp32"
+            ? "—"
+            : pct(r.argmax_agreement_vs_fp32, 1);
+        const full = {
+          head: [
+            "Model",
+            "Presisi",
+            "Ukuran (MB)",
+            "Akurasi",
+            "Δ akurasi vs fp32",
+            "Macro-F1",
+            "Bukan hama → hama",
+            "Hama terlewat",
+            "Argmax = fp32",
+            "Median (ms)",
+            "p95 (ms)",
+          ],
+          rows: M.flatMap((m, i) =>
+            precs.flatMap((pr) => {
+              const r = get(m.id, pr);
+              if (!r) return [];
+              const b0 = get(m.id, "fp32"),
+                d = b0 ? (r.accuracy - b0.accuracy) * 100 : 0;
+              return [
+                [
+                  mname(i),
+                  PN[pr],
+                  num(r.size_mb, 2),
+                  pct(r.accuracy, 2),
+                  pr === "fp32" || !b0
+                    ? "—"
+                    : (d > 0 ? "+" : d < 0 ? "−" : "") +
+                      num(Math.abs(d), 2) +
+                      " poin" +
+                      (d < -10 ? " ⚠" : ""),
+                  pct(r.macro_f1, 2),
+                  pct(r.negative_false_positive_rate),
+                  pct(r.pest_missed_as_negative_rate),
+                  agree(r),
+                  num(r.latency_ms_median, 2),
+                  num(r.latency_ms_p95, 2),
+                ],
+              ];
+            }),
+          ),
+        };
+        const accT = {
+          head: ["Presisi", "Model", "Akurasi", "CI 95% bawah", "CI 95% atas"],
+          rows: accRows.flatMap((r) =>
+            r.items.map((it) => [
+              r.label,
+              mname(it.m),
+              pct(it.v, 2),
+              pct(it.lo, 2),
+              pct(it.hi, 2),
+            ]),
+          ),
+        };
+        const sizeT = {
+          head: ["Model", "Presisi", "Ukuran (MB)"],
+          rows: M.flatMap((m, i) =>
+            precs.flatMap((pr) =>
+              get(m.id, pr)
+                ? [[mname(i), PN[pr], num(get(m.id, pr).size_mb, 2)]]
+                : [],
+            ),
+          ),
+        };
+        const latT = {
+          head: ["Model", "Presisi", "Median (ms)", "p95 (ms)"],
+          rows: M.flatMap((m, i) =>
+            precs.flatMap((pr) =>
+              get(m.id, pr)
+                ? [
+                    [
+                      mname(i),
+                      PN[pr],
+                      num(get(m.id, pr).latency_ms_median, 2),
+                      num(get(m.id, pr).latency_ms_p95, 2),
+                    ],
+                  ]
+                : [],
+            ),
+          ),
+        };
+        const nCal = (P.find((r) => r.precision === "int16") || {})
+          .calibration_images;
+        const mixed = P.filter(
+          (r) => r.precision === "int8" && (r.int8_fp32_layers || []).length,
+        );
+        const mixedTxt = mixed.length
+          ? " Int8 campuran: " +
+            mixed
+              .map(
+                (r) =>
+                  `${M[mi(r.arch)].short} (${r.int8_fp32_layers.length} lapisan tetap float32${get(r.arch, "fp32") && r.accuracy < get(r.arch, "fp32").accuracy - 0.1 ? `; TETAP GAGAL, akurasi ${pct(r.accuracy)}` : ""})`,
+              )
+              .join(", ") +
+            "."
+          : "";
+        sec.querySelector("#prec").replaceChildren(
+          card(
+            "Akurasi per presisi",
+            `Titik = akurasi test; garis tipis = CI 95%. Sumbu mulai dari ${pct(pMin, 0)}; nilai di bawahnya ditandai panah "di luar skala" (lihat tabel).`,
+            (el) => rangeChart(el, accO),
+            accT,
+            "span",
+          ),
+          card(
+            "Ukuran file",
+            "MB, lebih kecil lebih baik.",
+            (el) => barChart(el, sizeO),
+            sizeT,
+          ),
+          card(
+            "Latensi median",
+            `ms per gambar di ${precDev}. Lebih rendah lebih baik.`,
+            (el) => barChart(el, latO),
+            latT,
+            "",
+            int16Note(P, get, precDev),
+          ),
+          card(
+            "Tabel lengkap",
+            `Int16 dikalibrasi dengan ${nCal ?? "—"} gambar validasi (bukan test) dan memakai opset 21. Metode int8: ${M.map((m) => `${m.short} = ${(get(m.id, "int8") || {}).int8_method || "—"}`).join(", ")}. PTQ = kuantisasi pasca-training dengan kalibrasi dari val; QAT = fine-tune dengan simulasi kuantisasi, epoch dipilih dari val.${mixedTxt}`,
+            (el) => el.replaceChildren(),
+            full,
+            "span",
+          ),
+        );
+        const last = sec.querySelector("#prec").lastElementChild;
+        last.querySelector(".chart").hidden = true;
+        last.querySelector(".tw").hidden = false;
+        last.querySelector("button").remove();
+      }
+
+      /* ---------- catatan ---------- */
+      function overlapText() {
+        const f = (i) => M[i].formats[PRIMARY],
+          out = [];
+        for (let a = 0; a < M.length; a++)
+          for (let b = a + 1; b < M.length; b++) {
+            const sep =
+              f(a).accuracy_ci95_low > f(b).accuracy_ci95_high ||
+              f(b).accuracy_ci95_low > f(a).accuracy_ci95_high;
+            out.push(
+              `${M[a].short} vs ${M[b].short}: ${sep ? "interval akurasi terpisah" : "interval akurasi tumpang tindih"}`,
+            );
+          }
+        return (
+          out.join("; ") +
+          ". Interval yang tumpang tindih berarti selisihnya belum terbukti bermakna."
+        );
+      }
+      function int8Summary() {
+        const P = D.precisions || [];
+        const parts = M.map((m) => {
+          const r = P.find((x) => x.arch === m.id && x.precision === "int8"),
+            b = P.find((x) => x.arch === m.id && x.precision === "fp32");
+          if (!r || !b) return null;
+          const d = (r.accuracy - b.accuracy) * 100,
+            n = (r.int8_fp32_layers || []).length;
+          const verdict =
+            d < -10
+              ? "gagal (tidak layak dipakai)"
+              : d < -2
+                ? "turun cukup besar"
+                : "hampir setara fp32";
+          const alt = P.find(
+            (x) => x.arch === m.id && x.precision.startsWith("int8_alt"),
+          );
+          const da = alt ? (alt.accuracy - b.accuracy) * 100 : null;
+          return (
+            `${m.short}: int8 (${r.int8_method || "PTQ"}) ${pct(r.accuracy)} (${d >= 0 ? "+" : "−"}${num(Math.abs(d), 1)} poin), ${verdict}${n ? `, ${n} lapisan dibiarkan float32` : ""}` +
+            (alt
+              ? `; alternatif ${alt.precision.endsWith("qat") ? "QAT" : "PTQ"} tidak dipilih: ${pct(alt.accuracy)} (${da >= 0 ? "+" : "−"}${num(Math.abs(da), 1)} poin)`
+              : "")
+          );
+        }).filter(Boolean);
+        return (
+          parts.join("; ") +
+          ". Metode int8 dipilih per model dari akurasi val; PTQ ikut memakai gambar val untuk kalibrasi sehingga sedikit diuntungkan pada pembandingan itu."
+        );
+      }
+      function buildNotes() {
+        const f = (i) => M[i].formats[PRIMARY];
+        const li = (html) => {
+          const e = h("li");
+          e.innerHTML = html;
+          return e;
+        };
+        document
+          .getElementById("notes")
+          .replaceChildren(
+            li("<b>Selisih antar model:</b> " + overlapText()),
+            li(
+              `<b>Test set hanya ${M[0].formats.pth.samples} sampel</b> (${M[0].report[CLS[0]].support} per kelas), dari distribusi yang sama dengan data latih. Performa di foto lapangan yang berbeda bisa lebih rendah.`,
+            ),
+            li(
+              '<b>Kelas "bukan hama" belum diuji pada objek di luar distribusi</b> (serangga lain, daun, tanah). Ambang confidence adalah heuristik; softmax tidak menjamin gambar asing ditolak.',
+            ),
+            li(
+              `<b>Latensi diukur di ${esc(devOf(PRIMARY))}</b> (${esc(machineName())}) tanpa preprocessing. Ukur ulang pada HP Android target sebelum memilih model.`,
+            ),
+            ...((D.precisions || []).length
+              ? [
+                  li(
+                    "<b>Int8 sangat bergantung pada arsitektur.</b> " +
+                      int8Summary(),
+                  ),
+                ]
+              : []),
+            ...((D.precisions || []).length
+              ? [
+                  li(
+                    "<b>Varian int16 memakai opset 21</b>; pastikan versi ONNX Runtime Mobile di aplikasi mendukungnya. Dukungan fp16 dan int16 di Android bergantung pada backend (CPU, NNAPI, GPU).",
+                  ),
+                ]
+              : []),
+            li(
+              "<b>Ambang confidence dan temperature</b> dipilih pada data validasi sehingga optimistis di sana; angka jujur ada pada evaluasi test.",
+            ),
+            li(
+              "Dashboard dibuat oleh <code>train/build_dashboard.py</code> dari <code>train/reports/</code>. Jalankan ulang setelah training atau evaluasi diulang.",
+            ),
+          );
+      }
+
+      /* ---------- init ---------- */
+      function renderFormatDependent() {
+        buildKpis();
+        buildComparison();
+      }
+      function machineName() {
+        const mc = ENV.evaluation_machines[0] || ENV.build_machine;
+        return (
+          mc.cpu +
+          (mc.gpus && mc.gpus.length && devOf(PRIMARY).includes("GPU")
+            ? " + " + mc.gpus[0]
+            : "")
+        );
+      }
+      function buildEnv() {
+        const recorded = ENV.evaluation_machines.length > 0;
+        const machines = recorded
+          ? ENV.evaluation_machines
+          : [ENV.build_machine];
+        document.getElementById("envLead").textContent = recorded
+          ? "Spesifikasi mesin yang tercatat bersama hasil evaluasi." +
+            (ENV.unrecorded_models.length
+              ? ` Belum tercatat untuk: ${ENV.unrecorded_models.join(", ")} (dievaluasi sebelum pencatatan ada; jalankan ulang evaluasinya bila mesinnya berbeda).`
+              : "")
+          : "Laporan ini dibuat sebelum spesifikasi mesin ikut dicatat. Yang tampil adalah mesin yang membangun dashboard; bila evaluasi dijalankan di mesin lain, angkanya berbeda.";
+        const dl = (k, v) =>
+          h("div", {}, [h("dt", { text: k }), h("dd", { text: v })]);
+        const mcCards = machines.map((mc, i) =>
+          h("section", { class: "card span" }, [
+            h("h3", {
+              text:
+                machines.length > 1
+                  ? `Mesin ${i + 1}`
+                  : recorded
+                    ? "Mesin evaluasi"
+                    : "Mesin pembangun dashboard",
+            }),
+            h("dl", { class: "defs", style: "margin-top:10px" }, [
+              dl("CPU", mc.cpu),
+              dl(
+                "Core",
+                `${mc.cpu_physical_cores ?? "?"} fisik / ${mc.cpu_logical_cores ?? "?"} logis`,
+              ),
+              dl(
+                "RAM",
+                mc.ram_gb != null ? mc.ram_gb + " GB" : "tidak tercatat",
+              ),
+              dl(
+                "GPU",
+                mc.gpus && mc.gpus.length
+                  ? mc.gpus.join("; ")
+                  : "tidak ada / tidak terdeteksi oleh PyTorch",
+              ),
+              dl("Sistem operasi", mc.os),
+              dl("Python / PyTorch", `${mc.python} / ${mc.torch}`),
+              dl(
+                "ONNX Runtime",
+                mc.onnxruntime
+                  ? `${mc.onnxruntime} (${(mc.onnxruntime_providers || []).join(", ")})`
+                  : "tidak terpasang",
+              ),
+            ]),
+          ]),
+        );
+        const devT = {
+          head: [
+            "Model",
+            "Perangkat training",
+            ...D.formats.map((f) => `Evaluasi ${FMT_NAME[f]}`),
+          ],
+          rows: M.map((m, i) => [
+            mname(i),
+            `${(m.training_env.device || "?").toUpperCase()} · torch ${m.training_env.torch || "?"}`,
+            ...D.formats.map(
+              (f) => m.formats[f].latency_device || "tidak tercatat",
+            ),
+          ]),
+        };
+        const devCard = h("section", { class: "card span" }, [
+          h("h3", { text: "Perangkat per tahap" }),
+          h("p", {
+            class: "sub",
+            text: "Perangkat training dari training_summary.json; perangkat evaluasi dari latency_device pada tiap metrics.json.",
+          }),
+          tableEl(devT),
+        ]);
+        document.getElementById("env").replaceChildren(...mcCards, devCard);
+      }
+      function renumber() {
+        let n = 0;
+        document.querySelectorAll("section.group").forEach((sec) => {
+          const h2 = sec.querySelector("h2");
+          if (!h2 || sec.hidden || h2.hasAttribute("data-nonum")) return;
+          h2.textContent = `${++n}. ` + h2.textContent.replace(/^\d+\.\s*/, "");
+        });
+      }
+      function init() {
+        document.getElementById("pageTitle").textContent = D.title;
+        document.getElementById("ftN").textContent = D.fine_tune_last_n;
+        const chain = [
+          "PyTorch",
+          ...(D.formats.includes("onnx") ? ["ONNX"] : []),
+          ...(D.formats.includes("tflite") ? ["TFLite"] : []),
+        ].join(" → ");
+        document.getElementById("subtitle").textContent =
+          `Test set ${M[0].formats[PRIMARY].samples} sampel · ${CLS.length} kelas · ${M.length} arsitektur (${chain}) · evaluasi di ${devOf(PRIMARY)} · dibuat ${D.generated}`;
+        document.getElementById("detLead").innerHTML =
+          `Confusion matrix dan laporan per kelas dari test set, format ${esc(FMT_NAME[PRIMARY])}.` +
+          (D.formats.length > 1
+            ? ` Akurasi test ${D.formats.every((k) => M.every((m) => m.formats[k].accuracy === m.formats[D.formats[0]].accuracy)) ? "identik" : "tidak sama"} untuk ${D.formats.map((f) => "<code>." + f + "</code>").join(", ")}.`
+            : "");
+        document
+          .getElementById("legend")
+          .replaceChildren(
+            ...M.map((m, i) => h("span", {}, [markerSvg(i, 16), m.name])),
+          );
+        const seg = document.getElementById("fmtSeg");
+        const drawSeg = () =>
+          seg.replaceChildren(
+            ...D.formats.map((k) => {
+              const b = h("button", {
+                type: "button",
+                role: "radio",
+                "aria-checked": String(k === FORMAT),
+                text: FMT_NAME[k],
+              });
+              b.addEventListener("click", () => {
+                FORMAT = k;
+                drawSeg();
+                renderFormatDependent();
+              });
+              return b;
+            }),
+          );
+        drawSeg();
+        if (D.formats.length < 2)
+          document.getElementById("fmtSeg").parentElement.hidden = true;
+        renderFormatDependent();
+        buildEnv();
+        buildTraining();
+        buildTabs();
+        buildDetail();
+        buildExport();
+        buildPrecision();
+        buildNotes();
+        renumber();
+        const root = document.documentElement,
+          btn = document.getElementById("themeBtn");
+        const modes = ["auto", "light", "dark"],
+          label = {
+            auto: "Tema: otomatis",
+            light: "Tema: terang",
+            dark: "Tema: gelap",
+          };
+        let mode = "auto";
+        const apply = () => {
+          mode === "auto"
+            ? root.removeAttribute("data-theme")
+            : root.setAttribute("data-theme", mode);
+          btn.textContent = label[mode];
+        };
+        btn.addEventListener("click", () => {
+          mode = modes[(modes.indexOf(mode) + 1) % 3];
+          apply();
+        });
+        apply();
+      }
+      init();
+    </script>
+  </body>
+</html>

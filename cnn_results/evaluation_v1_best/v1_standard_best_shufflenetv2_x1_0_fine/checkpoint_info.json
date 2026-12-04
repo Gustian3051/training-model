@@ -1,9 +1,0 @@
-{
-  "checkpoint": "D:\\project\\cnn-training\\cnn_results\\v1_standard\\v1_standard_best_shufflenetv2_x1_0_fine.pth",
-  "exists": true,
-  "architecture": "shufflenetv2_x1_0",
-  "stage": "fine",
-  "version": "v1_standard",
-  "best_val_f1": 0.9988262846122056,
-  "checkpoint_kind": "best"
-}

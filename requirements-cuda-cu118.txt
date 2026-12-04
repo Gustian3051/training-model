@@ -1,2 +1,0 @@
-# Alternatif install dependency PyTorch CUDA 11.8 dari PyTorch wheel index.
-# Lebih disarankan menjalankan command eksplisit di README_GPU_NVIDIA.md.

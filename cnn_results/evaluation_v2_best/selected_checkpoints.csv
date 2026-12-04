@@ -1,4 +1,0 @@
-checkpoint,exists,architecture,stage,version,best_val_f1,checkpoint_kind,Evaluation Version
-D:\project\cnn-training\cnn_results\v2_optimized\v2_optimized_best_mobilenetv3_small_fine.pth,True,mobilenetv3_small,fine,v2_optimized,0.9964788150301211,best,v2_optimized
-D:\project\cnn-training\cnn_results\v2_optimized\v2_optimized_best_efficientnet_b0_fine.pth,True,efficientnet_b0,fine,v2_optimized,0.9988262846122056,best,v2_optimized
-D:\project\cnn-training\cnn_results\v2_optimized\v2_optimized_best_shufflenetv2_x1_0_fine.pth,True,shufflenetv2_x1_0,fine,v2_optimized,0.9988262846122056,best,v2_optimized

@@ -1,9 +1,0 @@
-{
-  "checkpoint": "D:\\project\\cnn-training\\cnn_results\\v1_standard\\v1_standard_best_efficientnet_b0_fine.pth",
-  "exists": true,
-  "architecture": "efficientnet_b0",
-  "stage": "fine",
-  "version": "v1_standard",
-  "best_val_f1": 1.0,
-  "checkpoint_kind": "best"
-}
