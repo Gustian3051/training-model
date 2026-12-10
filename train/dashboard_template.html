@@ -567,7 +567,7 @@
       </section>
 
       <section class="group" id="precSec" hidden>
-        <h2>5. Varian presisi ONNX (fp32, fp16, int8, int16)</h2>
+        <h2>5. Varian presisi ONNX (fp32, fp16, fp8, int8, int16, int32)</h2>
         <p class="lead" id="precLead"></p>
         <div class="grid" id="prec"></div>
       </section>
@@ -1927,26 +1927,24 @@
           head: ["Model", ...D.formats.map((f) => FN[f])],
           rows: M.map((m, i) => [mname(i), ...D.formats.map((f) => lat(f)(m))]),
         };
-        document
-          .getElementById("exp")
-          .replaceChildren(
-            h("section", { class: "card span" }, [
-              h("h3", { text: "Parity antar format" }),
-              h("p", {
-                class: "sub",
-                text: `Toleransi selisih output: ${M[0].export.tflite.parity_tolerance}. Akurasi test sama untuk ${D.formats.map((f) => "." + f).join(", ")}; "berbeda!" akan muncul bila tidak.`,
-              }),
-              tableEl(parity),
-            ]),
-            h("section", { class: "card span" }, [
-              h("h3", { text: "Latensi median per format" }),
-              h("p", {
-                class: "sub",
-                text: `${D.formats.length} format memakai runtime berbeda (${D.formats.map((f) => f + ": " + devOf(f)).join("; ")}) di mesin yang sama, jadi angka antar kolom tidak sebanding sebagai prediksi performa di HP.`,
-              }),
-              tableEl(latT),
-            ]),
-          );
+        document.getElementById("exp").replaceChildren(
+          h("section", { class: "card span" }, [
+            h("h3", { text: "Parity antar format" }),
+            h("p", {
+              class: "sub",
+              text: `Toleransi selisih output: ${M[0].export.tflite.parity_tolerance}. Akurasi test sama untuk ${D.formats.map((f) => "." + f).join(", ")}; "berbeda!" akan muncul bila tidak.`,
+            }),
+            tableEl(parity),
+          ]),
+          h("section", { class: "card span" }, [
+            h("h3", { text: "Latensi median per format" }),
+            h("p", {
+              class: "sub",
+              text: `${D.formats.length} format memakai runtime berbeda (${D.formats.map((f) => f + ": " + devOf(f)).join("; ")}) di mesin yang sama, jadi angka antar kolom tidak sebanding sebagai prediksi performa di HP.`,
+            }),
+            tableEl(latT),
+          ]),
+        );
       }
 
       /* ---------- section 5: presisi ---------- */
@@ -1972,20 +1970,36 @@
           return;
         }
         sec.hidden = false;
-        const order = ["fp32", "fp16", "int8", "int16"];
-        const PN = { fp32: "fp32", fp16: "fp16", int8: "int8", int16: "int16" };
+        const order = ["fp32", "fp16", "fp8", "int8", "int16", "int32"];
+        const PN = {
+          fp32: "fp32 (acuan)",
+          fp16: "fp16 (konversi)",
+          fp8: "fp8 (PTQ, bobot)",
+          int8: "int8",
+          int16: "int16 (PTQ)",
+          int32: "int32 (PTQ, bobot)",
+        };
         const mi = (id) => M.findIndex((m) => m.id === id);
         const get = (arch, pr) =>
           P.find((r) => r.arch === arch && r.precision === pr);
+        // Label presisi; int8 diberi metode pembuatnya (PTQ/QAT) dari int8_method.
+        const pnl = (pr, arch) => {
+          if (pr !== "int8") return PN[pr];
+          const ms = (arch == null ? M.map((m) => m.id) : [arch])
+            .map((a) => (get(a, "int8") || {}).int8_method)
+            .filter(Boolean);
+          const u = [...new Set(ms)];
+          return u.length ? `int8 (${u.join("/")})` : PN.int8;
+        };
         const precDev =
           [...new Set(P.map((r) => r.eval_device).filter(Boolean))].join(
             " / ",
           ) || "CPU";
         const precs = order.filter((pr) => P.some((r) => r.precision === pr));
         document.getElementById("precLead").textContent =
-          `File ONNX yang dipakai untuk uji di mobile. Semua varian berinput dan beroutput float32 (normalisasi di dalam model), dievaluasi pada test set yang sama dengan ONNX Runtime di ${precDev}. Bagian ini tidak terpengaruh filter format. Int32 tidak dibuat: ONNX tidak punya kuantisasi int32 untuk bobot atau aktivasi. Satu varian int8 per model; metode pembuatannya tertera di keterangan tabel. Pilihan antar-metode didasarkan pada akurasi validasi, bukan test.`;
+          `File ONNX yang dipakai untuk uji di mobile. Semua varian berinput dan beroutput float32 (normalisasi di dalam model), dievaluasi pada test set yang sama dengan ONNX Runtime di ${precDev}. Bagian ini tidak terpengaruh filter format. Label menunjukkan asal varian: acuan = ekspor langsung, konversi = bobot diubah ke float16, PTQ = kuantisasi pasca-training tanpa latih ulang, QAT = fine-tune dengan simulasi kuantisasi. "bobot" berarti hanya bobot yang dikuantisasi (aktivasi tetap float32), sehingga latensi fp8 dan int32 tidak sebanding dengan varian lain. Satu varian int8 per model; metode pembuatannya tertera di keterangan tabel. Pilihan antar-metode didasarkan pada akurasi validasi, bukan test.`;
         const accRows = precs.map((pr) => ({
-          label: PN[pr],
+          label: pnl(pr),
           items: M.flatMap((m, i) => {
             const r = get(m.id, pr);
             return r
@@ -2036,7 +2050,7 @@
                 ? [
                     {
                       m: i,
-                      label: `${m.short} · ${PN[pr]}`,
+                      label: `${m.short} · ${pnl(pr, m.id)}`,
                       v: fn(r),
                       extra: [
                         {
@@ -2098,7 +2112,7 @@
               return [
                 [
                   mname(i),
-                  PN[pr],
+                  pnl(pr, m.id),
                   num(r.size_mb, 2),
                   pct(r.accuracy, 2),
                   pr === "fp32" || !b0
@@ -2135,7 +2149,7 @@
           rows: M.flatMap((m, i) =>
             precs.flatMap((pr) =>
               get(m.id, pr)
-                ? [[mname(i), PN[pr], num(get(m.id, pr).size_mb, 2)]]
+                ? [[mname(i), pnl(pr, m.id), num(get(m.id, pr).size_mb, 2)]]
                 : [],
             ),
           ),
@@ -2148,7 +2162,7 @@
                 ? [
                     [
                       mname(i),
-                      PN[pr],
+                      pnl(pr, m.id),
                       num(get(m.id, pr).latency_ms_median, 2),
                       num(get(m.id, pr).latency_ms_p95, 2),
                     ],
@@ -2288,6 +2302,9 @@
               ? [
                   li(
                     "<b>Varian int16 memakai opset 21</b>; pastikan versi ONNX Runtime Mobile di aplikasi mendukungnya. Dukungan fp16 dan int16 di Android bergantung pada backend (CPU, NNAPI, GPU).",
+                  ),
+                  li(
+                    "<b>fp8 dan int32 hanya mengkuantisasi bobot</b> (aktivasi tetap float32, dekuantisasi saat dimuat). fp8 (E4M3, opset 19) mengecilkan file; int32 adalah pembanding saja, ukurannya tidak lebih kecil dari fp32 dan tidak mempercepat. Keduanya belum tentu didukung backend mobile.",
                   ),
                 ]
               : []),

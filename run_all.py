@@ -91,7 +91,7 @@ def main() -> int:
     p.add_argument('--stage2-epochs', type=int)
     p.add_argument('--batch-size', type=int)
     p.add_argument('--qat', choices=['never', 'auto', 'all'], default='auto')
-    p.add_argument('--no-precisions', action='store_true', help='Lewati varian fp16/int8/int16 dan QAT')
+    p.add_argument('--no-precisions', action='store_true', help='Lewati varian fp16/fp8/int8/int16/int32 dan QAT')
     p.add_argument('--no-dashboard', action='store_true')
     p.add_argument('--output', type=Path, help='Berkas dashboard HTML (default train/reports/dashboard.html)')
     p.add_argument('--open', action='store_true', help='Buka dashboard di browser setelah selesai')
@@ -155,7 +155,7 @@ def main() -> int:
 
     # 4. varian presisi
     if not args.no_precisions:
-        if not run('Varian presisi ONNX (fp32/fp16/int8/int16) + evaluasi', 'train/export_onnx_precisions.py',
+        if not run('Varian presisi ONNX (fp32/fp16/fp8/int8/int16/int32) + evaluasi', 'train/export_onnx_precisions.py',
                    '--arch', 'all' if len(archs) == len(config.ARCHITECTURES) else archs[0], '--provider', args.provider, dry=d):
             return finish(args, False, started)
         if len(archs) not in (1, len(config.ARCHITECTURES)):       # export_onnx_precisions menerima satu arch atau all

@@ -1,4 +1,4 @@
-"""Ekspor ONNX dengan beberapa presisi (fp32, fp16, int8, int16) lalu evaluasi tiap varian.
+"""Ekspor ONNX dengan beberapa presisi (fp32, fp16, fp8, int8, int16, int32) lalu evaluasi tiap varian.
 
 Varian:
   int8  kuantisasi statis format QDQ, bobot per-channel dan aktivasi int8 (S8S8),
@@ -9,8 +9,11 @@ Varian:
         tetap float32 sehingga kontrak mobile tidak berubah.
   int16 kuantisasi statis format QDQ, aktivasi dan bobot 16-bit, dikalibrasi dari
         gambar VAL (bukan test).
-  int32 TIDAK dibuat: ONNX tidak punya kuantisasi int32 untuk bobot/aktivasi
-        (lihat README).
+  fp8   WEIGHT-ONLY: bobot Conv/Gemm disimpan float8 E4M3FN (per-channel) + DequantizeLinear
+        (opset 19); aktivasi tetap float32 (ORT CPU tidak punya kernel Conv fp8).
+  int32 WEIGHT-ONLY: bobot Conv/Gemm disimpan int32 (per-channel) + DequantizeLinear; aktivasi
+        tetap float32 (ONNX QuantizeLinear tidak punya keluaran int32). Pembanding saja:
+        ukurannya >= fp32, tidak ada manfaat ukuran/kecepatan.
 
 Semua varian dievaluasi pada test set yang sama dengan evaluate_model.py.
 Keluaran:
@@ -30,7 +33,7 @@ import numpy as np
 import config
 from common import calculate_metrics, image_raw_nchw, load_calibration, make_ort_session, sha256, split_files
 
-PRECISIONS = ['fp32', 'fp16', 'int8', 'int16']
+PRECISIONS = ['fp32', 'fp16', 'fp8', 'int8', 'int16', 'int32']
 
 
 def make_fp16(src: Path, dst: Path) -> None:
@@ -40,6 +43,61 @@ def make_fp16(src: Path, dst: Path) -> None:
     converted = convert_float_to_float16(model, keep_io_types=True)
     topo_sort(converted.graph)
     onnx.save(converted, str(dst))
+
+
+def make_weight_only(src: Path, dst: Path, kind: str) -> int:
+    """Kuantisasi bobot saja (fp8 E4M3FN atau int32), per-channel, lewat DequantizeLinear.
+
+    Hanya bobot Conv/Gemm/MatMul (ndim >= 2) yang diubah; bias dan aktivasi tetap float32.
+    Mengembalikan jumlah tensor bobot yang diubah.
+    """
+    import onnx
+    from onnx import TensorProto, helper, numpy_helper, version_converter
+    if kind not in ('fp8', 'int32'):
+        raise ValueError(kind)
+    model = onnx.load(str(src))
+    if kind == 'fp8':  # DequantizeLinear dengan tipe float8 baru ada di opset 19
+        model = version_converter.convert_version(model, 19)
+    inits = {t.name: t for t in model.graph.initializer}
+    dq_nodes, new_inits, replaced = [], [], set()
+    for node in model.graph.node:
+        if node.op_type not in ('Conv', 'Gemm', 'MatMul') or len(node.input) < 2 or node.input[1] not in inits:
+            continue
+        name = node.input[1]
+        if name in replaced:
+            continue
+        w = numpy_helper.to_array(inits[name]).astype(np.float64)
+        if w.ndim < 2:
+            continue
+        # Conv/ConvTranspose: kanal keluaran di axis 0; Gemm (transB) dan MatMul diperlakukan per baris axis 0 juga
+        flat = w.reshape(w.shape[0], -1)
+        amax = np.maximum(np.abs(flat).max(axis=1), 1e-12)
+        if kind == 'fp8':
+            scale = (amax / 448.0).astype(np.float32)               # 448 = nilai maks E4M3FN
+            q = np.clip(flat / scale.astype(np.float64)[:, None], -448.0, 448.0).reshape(w.shape)
+            qt = helper.make_tensor(name + '_q', TensorProto.FLOAT8E4M3FN, list(w.shape),
+                                    q.astype(np.float32).flatten().tolist())
+        else:
+            limit = 2 ** 31 - 1
+            scale = (amax / limit).astype(np.float32)
+            q = np.clip(np.rint(flat / scale.astype(np.float64)[:, None]), -limit, limit).astype(np.int32)
+            qt = numpy_helper.from_array(q.reshape(w.shape), name + '_q')
+        st = numpy_helper.from_array(scale, name + '_scale')
+        new_inits += [qt, st]
+        dq_nodes.append(helper.make_node('DequantizeLinear', [qt.name, st.name], [name + '_dq'], axis=0,
+                                         name=name + '_dequant'))
+        replaced.add(name)
+    for node in model.graph.node:
+        if node.op_type in ('Conv', 'Gemm', 'MatMul') and len(node.input) > 1 and node.input[1] in replaced:
+            node.input[1] = node.input[1] + '_dq'
+    kept = [t for t in model.graph.initializer if t.name not in replaced]
+    del model.graph.initializer[:]
+    model.graph.initializer.extend(kept + new_inits)
+    nodes = dq_nodes + list(model.graph.node)  # DQ tidak bergantung pada node lain; taruh di depan agar urut topologis
+    del model.graph.node[:]
+    model.graph.node.extend(nodes)
+    onnx.save(model, str(dst))
+    return len(replaced)
 
 
 def topo_sort(graph) -> None:
@@ -81,13 +139,14 @@ class ValReader:
 
 
 def make_int8(src: Path, dst: Path, val_paths: list[Path], val_y: list[int], count: int,
-              tolerance: float = 0.02, max_excluded: int = 15, scan_images: int = 50, eval_images: int = 100):
+              tolerance: float = 0.02, max_excluded: int = 30, scan_images: int = 50, eval_images: int = 100):
     """Kuantisasi statis QDQ S8S8, bobot per-channel, aktivasi int8 (operator Q/DQ standar sejak opset 13).
 
-    Bila kuantisasi penuh menurunkan akurasi val lebih dari `tolerance` (umum pada MobileNetV3 dan
-    EfficientNet: stem/depthwise awal sangat sensitif), dipakai int8 CAMPURAN: konvolusi paling sensitif
-    (diukur satu per satu pada gambar val yang TIDAK dipakai kalibrasi) dibiarkan float32 sampai akurasi
-    val kembali dalam `tolerance` dari fp32. Test set tidak pernah dipakai di sini.
+    Bila kuantisasi penuh menurunkan akurasi val lebih dari `tolerance` (umum pada MobileNetV3:
+    stem dan konvolusi awal sangat sensitif), dipakai int8 CAMPURAN: konvolusi paling sensitif
+    (diukur satu per satu pada gambar val yang TIDAK dipakai kalibrasi, dengan selisih probabilitas
+    keluaran terhadap fp32, bukan akurasi yang terlalu kasar pada sedikit gambar) dibiarkan float32
+    sampai akurasi val kembali dalam `tolerance` dari fp32 (maksimal `max_excluded` lapisan). Test set tidak pernah dipakai di sini.
     Mengembalikan (jumlah gambar kalibrasi, daftar lapisan float32, info).
     """
     import onnx
@@ -120,6 +179,12 @@ def make_int8(src: Path, dst: Path, val_paths: list[Path], val_y: list[int], cou
                         calibrate_method=CalibrationMethod.MinMax,
                         extra_options={'ActivationSymmetric': True, 'WeightSymmetric': True}, **kw)
 
+    def probs(model_path: Path, paths) -> np.ndarray:
+        sess = ort.InferenceSession(str(model_path), providers=['CPUExecutionProvider'])
+        return np.stack([sess.run(None, {'image': image_raw_nchw(p)})[0][0] for p in paths])
+
+    scan_paths = ev_paths[:scan_images]
+    base_scan = probs(src, scan_paths)
     base = acc(src)
     probe = dst.parent / f'_{dst.stem}_probe.onnx'
     quant(probe, count)
@@ -133,14 +198,14 @@ def make_int8(src: Path, dst: Path, val_paths: list[Path], val_y: list[int], cou
         for name in convs:
             try:
                 quant(probe, scan_images, only=name)
-                drops.append((base - acc(probe), name))
+                # Skor sensitivitas: rata-rata selisih mutlak probabilitas vs fp32 (halus, tidak kuantum 1/N gambar).
+                drops.append((float(np.abs(probs(probe, scan_paths) - base_scan).sum(axis=1).mean()), name))
             except Exception:
                 drops.append((0.0, name))
         drops.sort(reverse=True)
         info['most_sensitive'] = [(n, round(d, 4)) for d, n in drops[:5]]
+        info['sensitivity_metric'] = 'mean L1 diff of output probabilities vs fp32 (single-layer quantization)'
         for d, name in drops[:max_excluded]:
-            if d <= 0.005:
-                break
             excluded.append(name)
             quant(probe, count, exclude=excluded)
             a = acc(probe)
@@ -210,7 +275,7 @@ def main():
     p.add_argument('--precisions', nargs='+', choices=PRECISIONS, default=PRECISIONS)
     p.add_argument('--calibration-images', type=int, default=200, help='Jumlah gambar val untuk kalibrasi int16')
     p.add_argument('--provider', choices=['cpu', 'cuda', 'auto'], default='cpu',
-                   help='Perangkat evaluasi ONNX Runtime (default cpu). Pembuatan/kalibrasi int8/int16 tetap CPU.')
+                   help='Perangkat evaluasi ONNX Runtime (default cpu). Pembuatan/kalibrasi int8/int16/fp8/int32 tetap CPU.')
     p.add_argument('--threads', type=int, default=config.TFLITE_NUM_THREADS)
     args = p.parse_args()
     archs = list(config.ARCHITECTURES) if args.arch == 'all' else [args.arch]
@@ -226,6 +291,10 @@ def main():
         val_paths, val_y = split_files(args.dataset.resolve(), 'val')
         calibration = load_calibration(config.CHECKPOINT.resolve()) if config.CHECKPOINT.is_file() else None
         base_probs = None
+        if 'fp32' not in args.precisions:  # acuan untuk kolom argmax_agreement_vs_fp32 walau fp32 tidak ikut dijalankan
+            _, base_probs = evaluate(src, test_paths, y_true, calibration, config.REPORTS_DIR / 'evaluation_onnx_fp32_ref',
+                                     'onnx_fp32_ref', args.threads, args.provider)
+            shutil.rmtree(config.REPORTS_DIR / 'evaluation_onnx_fp32_ref', ignore_errors=True)
         for prec in args.precisions:
             dst = out_dir / f'{arch}_{prec}.onnx'
             print(f'== {arch} / {prec}')
@@ -238,6 +307,8 @@ def main():
             elif prec == 'int8':
                 n_cal, int8_excl, int8_info = make_int8(src, dst, val_paths, val_y, args.calibration_images)
                 print('  int8: lapisan tetap float32 =', len(int8_excl), '| val acc final =', round(int8_info['val_acc_final'], 3))
+            elif prec in ('fp8', 'int32'):
+                print('  weight-only:', make_weight_only(src, dst, prec), 'tensor bobot dikuantisasi; aktivasi tetap float32')
             else:
                 n_cal = make_int16(src, dst, val_paths, args.calibration_images)
             import onnx

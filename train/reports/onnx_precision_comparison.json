@@ -3,7 +3,7 @@
     "arch": "mobilenet_v3_small",
     "precision": "fp32",
     "file": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\onnx_precisions\\mobilenet_v3_small_fp32.onnx",
-    "sha256": "40b76e316d1af9c84af852491ce6508b91086137a7a50e98b54deaca7131f363",
+    "sha256": "e7e03a8657f16375cb836cf80a6d3d2d9c34337918c08ad167fc1132e7e97fc5",
     "size_mb": 5.83,
     "accuracy": 0.9325153374233128,
     "macro_f1": 0.9324863317482387,
@@ -11,8 +11,8 @@
     "accuracy_ci95_high": 0.950920245398773,
     "negative_false_positive_rate": 0.1165644171779141,
     "pest_missed_as_negative_rate": 0.0081799591002045,
-    "latency_ms_median": 2.140550000149233,
-    "latency_ms_p95": 3.360470001280189,
+    "latency_ms_median": 5.138699998497032,
+    "latency_ms_p95": 6.527140002617671,
     "argmax_agreement_vs_fp32": 1.0,
     "max_prob_diff_vs_fp32": 0.0,
     "calibration_images": null,
@@ -24,7 +24,7 @@
     "arch": "mobilenet_v3_small",
     "precision": "fp16",
     "file": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\onnx_precisions\\mobilenet_v3_small_fp16.onnx",
-    "sha256": "5ccc40fede42b24aef59fa4da6efc6c46a08db3afc9561ac492bbe7c71ad72dc",
+    "sha256": "08da7d4735360d19d3f687f767301eace2520b380f9d02a63ffbc6308895cd97",
     "size_mb": 2.939,
     "accuracy": 0.9309815950920245,
     "macro_f1": 0.930974471869246,
@@ -32,8 +32,8 @@
     "accuracy_ci95_high": 0.950920245398773,
     "negative_false_positive_rate": 0.1165644171779141,
     "pest_missed_as_negative_rate": 0.0081799591002045,
-    "latency_ms_median": 2.136699999937264,
-    "latency_ms_p95": 3.3418200004234673,
+    "latency_ms_median": 5.396750000727479,
+    "latency_ms_p95": 6.853555000998313,
     "argmax_agreement_vs_fp32": 0.9984662576687117,
     "max_prob_diff_vs_fp32": 0.015043497085571289,
     "calibration_images": null,
@@ -43,28 +43,55 @@
   },
   {
     "arch": "mobilenet_v3_small",
+    "precision": "fp8",
+    "file": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\onnx_precisions\\mobilenet_v3_small_fp8.onnx",
+    "sha256": "c38486d601930bf3b090e5bed7d250c7ac61864e5cda03af269767588da3f58e",
+    "size_mb": 2.33,
+    "accuracy": 0.9217791411042945,
+    "macro_f1": 0.9217847603884225,
+    "accuracy_ci95_low": 0.9003067484662577,
+    "accuracy_ci95_high": 0.941717791411043,
+    "negative_false_positive_rate": 0.11042944785276074,
+    "pest_missed_as_negative_rate": 0.024539877300613498,
+    "latency_ms_median": 20.972600001186947,
+    "latency_ms_p95": 25.57265000268671,
+    "argmax_agreement_vs_fp32": 0.9677914110429447,
+    "max_prob_diff_vs_fp32": 0.4122892916202545,
+    "calibration_images": null,
+    "int8_fp32_layers": null,
+    "int8_selection": null,
+    "eval_device": "CPU"
+  },
+  {
+    "arch": "mobilenet_v3_small",
     "precision": "int8",
     "file": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\onnx_precisions\\mobilenet_v3_small_int8.onnx",
-    "sha256": "7a1ae8d7ca8fd3b4ff0b79448f07e060fe805725028146cb2059fab75da3098a",
-    "size_mb": 1.829,
-    "accuracy": 0.8911042944785276,
-    "macro_f1": 0.8902652815473624,
-    "accuracy_ci95_low": 0.8696319018404908,
-    "accuracy_ci95_high": 0.914148773006135,
-    "negative_false_positive_rate": 0.20245398773006135,
-    "pest_missed_as_negative_rate": 0.02044989775051125,
-    "latency_ms_median": 2.9199500004324364,
-    "latency_ms_p95": 4.2863549999310635,
-    "argmax_agreement_vs_fp32": 0.9309815950920245,
-    "max_prob_diff_vs_fp32": 0.6898307800292969,
+    "sha256": "67dc33891153e6a846f24a86c280d57769debc3fac18241cb23d5856ba1b30bb",
+    "size_mb": 2.01,
+    "accuracy": 0.9279141104294478,
+    "macro_f1": 0.9276748038805918,
+    "accuracy_ci95_low": 0.9079754601226994,
+    "accuracy_ci95_high": 0.9478527607361963,
+    "negative_false_positive_rate": 0.13496932515337423,
+    "pest_missed_as_negative_rate": 0.014314928425357873,
+    "latency_ms_median": 7.167499999923166,
+    "latency_ms_p95": 8.806225001171695,
+    "argmax_agreement_vs_fp32": 0.9616564417177914,
+    "max_prob_diff_vs_fp32": 0.4157874584197998,
     "calibration_images": 200,
     "int8_fp32_layers": [
       "/backbone/features/features.1/block/block.0/block.0.0/Conv",
       "/backbone/features/features.0/features.0.0/Conv",
+      "/backbone/features/features.2/block/block.0/block.0.0/Conv",
       "/backbone/features/features.2/block/block.1/block.1.0/Conv",
-      "/backbone/features/features.5/block/block.3/block.3.0/Conv",
+      "/backbone/features/features.1/block/block.2/block.2.0/Conv",
       "/backbone/features/features.4/block/block.1/block.1.0/Conv",
-      "/backbone/features/features.2/block/block.0/block.0.0/Conv"
+      "/backbone/features/features.3/block/block.0/block.0.0/Conv",
+      "/backbone/features/features.7/block/block.1/block.1.0/Conv",
+      "/backbone/features/features.2/block/block.2/block.2.0/Conv",
+      "/backbone/features/features.10/block/block.3/block.3.0/Conv",
+      "/backbone/features/features.5/block/block.3/block.3.0/Conv",
+      "/backbone/features/features.9/block/block.1/block.1.0/Conv"
     ],
     "int8_selection": {
       "val_acc_fp32": 0.96,
@@ -73,34 +100,41 @@
       "most_sensitive": [
         [
           "/backbone/features/features.1/block/block.0/block.0.0/Conv",
-          0.85
+          1.4042
         ],
         [
           "/backbone/features/features.0/features.0.0/Conv",
-          0.64
+          1.0595
+        ],
+        [
+          "/backbone/features/features.2/block/block.0/block.0.0/Conv",
+          0.143
         ],
         [
           "/backbone/features/features.2/block/block.1/block.1.0/Conv",
-          0.04
+          0.1202
         ],
         [
-          "/backbone/features/features.5/block/block.3/block.3.0/Conv",
-          0.01
-        ],
-        [
-          "/backbone/features/features.4/block/block.1/block.1.0/Conv",
-          0.01
+          "/backbone/features/features.1/block/block.2/block.2.0/Conv",
+          0.0696
         ]
       ],
-      "val_acc_after_exclusion": 0.89,
-      "val_acc_final": 0.89,
+      "sensitivity_metric": "mean L1 diff of output probabilities vs fp32 (single-layer quantization)",
+      "val_acc_after_exclusion": 0.95,
+      "val_acc_final": 0.95,
       "fp32_layers": [
         "/backbone/features/features.1/block/block.0/block.0.0/Conv",
         "/backbone/features/features.0/features.0.0/Conv",
+        "/backbone/features/features.2/block/block.0/block.0.0/Conv",
         "/backbone/features/features.2/block/block.1/block.1.0/Conv",
-        "/backbone/features/features.5/block/block.3/block.3.0/Conv",
+        "/backbone/features/features.1/block/block.2/block.2.0/Conv",
         "/backbone/features/features.4/block/block.1/block.1.0/Conv",
-        "/backbone/features/features.2/block/block.0/block.0.0/Conv"
+        "/backbone/features/features.3/block/block.0/block.0.0/Conv",
+        "/backbone/features/features.7/block/block.1/block.1.0/Conv",
+        "/backbone/features/features.2/block/block.2/block.2.0/Conv",
+        "/backbone/features/features.10/block/block.3/block.3.0/Conv",
+        "/backbone/features/features.5/block/block.3/block.3.0/Conv",
+        "/backbone/features/features.9/block/block.1/block.1.0/Conv"
       ]
     },
     "eval_device": "CPU",
@@ -110,7 +144,7 @@
     "arch": "mobilenet_v3_small",
     "precision": "int16",
     "file": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\onnx_precisions\\mobilenet_v3_small_int16.onnx",
-    "sha256": "f7a812e25ef2783a5d6f388ba0dd8d721cdcba8c926f4cc19159de8a13482f3e",
+    "sha256": "38993dc18784eef99db36eef57dd309286291923e02aa9463522e915ea53a07a",
     "size_mb": 3.114,
     "accuracy": 0.9325153374233128,
     "macro_f1": 0.9324260419927719,
@@ -118,8 +152,8 @@
     "accuracy_ci95_high": 0.950920245398773,
     "negative_false_positive_rate": 0.12269938650306748,
     "pest_missed_as_negative_rate": 0.0081799591002045,
-    "latency_ms_median": 5.8523500001683715,
-    "latency_ms_p95": 9.627245000683608,
+    "latency_ms_median": 15.88764999905834,
+    "latency_ms_p95": 18.84957499987649,
     "argmax_agreement_vs_fp32": 0.9938650306748467,
     "max_prob_diff_vs_fp32": 0.18641114234924316,
     "calibration_images": 200,
@@ -129,27 +163,23 @@
   },
   {
     "arch": "mobilenet_v3_small",
-    "precision": "int8_alt_qat",
-    "file": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\onnx_precisions\\alt\\mobilenet_v3_small_int8_qat.onnx",
-    "sha256": "c6ba79cef853fbf5597c9fecf955a7cc421e12410af70232eded349c5c4ed445",
-    "size_mb": 1.664,
-    "accuracy": 0.8450920245398773,
-    "macro_f1": 0.8444661308565294,
-    "accuracy_ci95_low": 0.8174846625766872,
-    "accuracy_ci95_high": 0.8711656441717791,
-    "negative_false_positive_rate": 0.19631901840490798,
-    "pest_missed_as_negative_rate": 0.04294478527607362,
-    "latency_ms_median": 2.3112500002753222,
-    "latency_ms_p95": 3.3266050008023735,
-    "argmax_agreement_vs_fp32": 0.8819018404907976,
-    "max_prob_diff_vs_fp32": null,
+    "precision": "int32",
+    "file": "D:\\project\\penelitian\\training-model\\train\\outputs\\mobilenet_v3_small\\onnx_precisions\\mobilenet_v3_small_int32.onnx",
+    "sha256": "e14e523eef4e503d79a4d67c386b9c5fe2690fa1e80c1fb3d4c8461e3695b5d5",
+    "size_mb": 5.879,
+    "accuracy": 0.9325153374233128,
+    "macro_f1": 0.9324863317482387,
+    "accuracy_ci95_low": 0.9141104294478528,
+    "accuracy_ci95_high": 0.950920245398773,
+    "negative_false_positive_rate": 0.1165644171779141,
+    "pest_missed_as_negative_rate": 0.0081799591002045,
+    "latency_ms_median": 11.963749997448758,
+    "latency_ms_p95": 14.68300000269664,
+    "argmax_agreement_vs_fp32": 1.0,
+    "max_prob_diff_vs_fp32": 1.5497207641601562e-06,
     "calibration_images": null,
     "int8_fp32_layers": null,
-    "int8_selection": {
-      "method": "QAT",
-      "selected_epoch": 5,
-      "val_acc_qat": 0.8466257668711656,
-      "val_acc_fp32": 0.9616564417177914
-    }
+    "int8_selection": null,
+    "eval_device": "CPU"
   }
 ]

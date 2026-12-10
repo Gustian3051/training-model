@@ -56,3 +56,22 @@ def test_ema_tracks_model():
     for _ in range(200):ema.update(m)
     a=next(m.parameters());b=next(ema.module.parameters())
     assert torch.allclose(a,b,atol=1e-3)
+
+
+@pytest.mark.parametrize('kind',['fp8','int32'])
+def test_weight_only_variants_load_and_match(kind,tmp_path):
+    import numpy as np, onnx, onnxruntime as ort
+    from common import RawPixelModel
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'train'))
+    import export_onnx_precisions as ep
+    torch.manual_seed(0)
+    model=RawPixelModel(torch.nn.Sequential(torch.nn.Conv2d(3,8,3,padding=1),torch.nn.ReLU(),
+        torch.nn.AdaptiveAvgPool2d(1),torch.nn.Flatten(),torch.nn.Linear(8,4))).eval()
+    src=tmp_path/'m.onnx';dst=tmp_path/f'm_{kind}.onnx'
+    torch.onnx.export(model,torch.rand(1,3,224,224)*255,str(src),input_names=['image'],output_names=['p'],dynamo=False)
+    assert ep.make_weight_only(src,dst,kind)==2
+    onnx.checker.check_model(str(dst))
+    x=(np.random.default_rng(0).random((1,3,224,224))*255).astype('float32')
+    a=ort.InferenceSession(str(src),providers=['CPUExecutionProvider']).run(None,{'image':x})[0]
+    b=ort.InferenceSession(str(dst),providers=['CPUExecutionProvider']).run(None,{'image':x})[0]
+    assert np.abs(a-b).max()<(1e-5 if kind=='int32' else 0.05)

@@ -32,7 +32,7 @@ from common import machine_info  # noqa: E402
 
 TEMPLATE = HERE / "dashboard_template.html"
 FORMATS = ["pth", "onnx", "tflite"]
-SHORT = {"mobilenet_v3_small": "MobileNetV3", "efficientnet_b0": "EfficientNet-B0", "shufflenet_v2_x1_0": "ShuffleNetV2"}
+SHORT = {"mobilenet_v3_small": "MobileNetV3"}
 MAX_MODELS = 8  # jumlah slot warna kategorikal yang tervalidasi
 
 

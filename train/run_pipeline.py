@@ -16,8 +16,8 @@ def run(script: str, *args: str):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument('--arch',choices=[*config.ARCHITECTURES,'all'],default=config.DEFAULT_ARCH,
-        help="Arsitektur; 'all' melatih semua arsitektur di config.ARCHITECTURES pada dataset & split yang sama lalu membandingkan")
+    p.add_argument('--arch',choices=[*config.ARCHITECTURES],default=config.DEFAULT_ARCH,
+        help='Arsitektur (saat ini hanya mobilenet_v3_small)')
     p.add_argument('--skip-prepare',action='store_true',help='Gunakan data/dataset existing')
     p.add_argument('--stage1-epochs',type=int)
     p.add_argument('--stage2-epochs',type=int)
@@ -31,8 +31,7 @@ def main():
     if args.stage1_epochs is not None:train_args+=['--stage1-epochs',str(args.stage1_epochs)]
     if args.stage2_epochs is not None:train_args+=['--stage2-epochs',str(args.stage2_epochs)]
     if args.no_pretrained:train_args+=['--no-pretrained']
-    archs=list(config.ARCHITECTURES) if args.arch=='all' else [args.arch]
-    for arch in archs:
+    for arch in [args.arch]:
         a=['--arch',arch]
         print(f'\n===== {config.ARCHITECTURES[arch]} ({arch}) =====')
         run('train/train_model.py',*a,*train_args)
@@ -41,7 +40,6 @@ def main():
         run('train/convert_tflite.py',*a)
         run('train/evaluate_model.py',*a)
         run('train/compare_results.py',*a)
-    if len(archs)>1:run('train/compare_results.py','--arch-compare','--format','tflite')
     print('\nSELESAI: model .pth / .onnx / .tflite serta laporan telah dibuat di train/outputs/<arch>/ dan train/reports/<arch>/.')
 
 if __name__=='__main__':main()

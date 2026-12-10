@@ -39,9 +39,9 @@
   "negative_false_alarm_rate_thresholded": 0.1165644171779141,
   "pest_rejected_rate": 0.00408997955010225,
   "file_size_mb": 5.839,
-  "latency_ms_mean": 37.31528941719881,
-  "latency_ms_median": 27.69709999938641,
-  "latency_ms_p95": 95.16628499986832,
+  "latency_ms_mean": 33.47349555205384,
+  "latency_ms_median": 28.59850000095321,
+  "latency_ms_p95": 55.414414999904686,
   "latency_device": "CPU",
   "latency_excludes_preprocessing": true,
   "machine": {
