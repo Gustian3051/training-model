@@ -56,8 +56,8 @@ def make_weight_only(src: Path, dst: Path, kind: str) -> int:
     if kind not in ('fp8', 'int32'):
         raise ValueError(kind)
     model = onnx.load(str(src))
-    if kind == 'fp8':  # DequantizeLinear dengan tipe float8 baru ada di opset 19
-        model = version_converter.convert_version(model, 19)
+    if kind == 'fp8':  # DequantizeLinear dengan tipe float8 baru ada di opset 20
+        model = version_converter.convert_version(model, 20)
     inits = {t.name: t for t in model.graph.initializer}
     dq_nodes, new_inits, replaced = [], [], set()
     for node in model.graph.node:
